@@ -17,7 +17,7 @@ export type Incoming = { key: string; from: string; kind: string; percent: numbe
 
 export function receiveFiles(
   room: Room,
-  events: { progress: (item: Incoming | null, key: string) => void; received: (from: string) => void },
+  events: { progress: (item: Incoming | null, key: string) => void; received: (from: string, take: LocalTake) => void },
 ) {
   const active = new Set<string>();
   room.registerRpcMethod(OFFSET, async ({ callerIdentity, payload }) => {
@@ -95,7 +95,7 @@ export function receiveFiles(
       if (got === size) {
         await writer.finish();
         events.progress(null, key);
-        events.received(from);
+        events.received(from, { ...writer.take });
       } else {
         report(Math.floor((100 * got) / size), "Paused. The guest can resume sending.");
       }

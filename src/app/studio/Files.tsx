@@ -6,6 +6,7 @@ import { Check, CloudUpload, Download, FileAudio, HardDrive, Pause, Play, Refres
 import { deleteTake, listTakes, readTake, type LocalTake } from "@/lib/studio/capture";
 import { filename, library, uploadTake, type RemoteFile } from "@/lib/studio/upload";
 import { supportsStyling } from "@/lib/studio/styles";
+import { unfileTake } from "@/lib/studio/catalog";
 import { roomTakes } from "@/lib/studio/recording";
 import type { Incoming } from "@/lib/studio/transfer";
 import StylePanel from "./StylePanel";
@@ -189,12 +190,13 @@ export function LocalFile({
       : "There is no verified upload. Download a copy first.";
     if (
       !window.confirm(
-        `Permanently delete ${label(take)} for ${take.name} from this browser? ${warning}`,
+        `Permanently delete ${label(take)} for ${take.name} from this browser? ${warning} It is also removed from its project's recordings list.`,
       )
     )
       return;
     try {
       await deleteTake(take.id);
+      await unfileTake(take.id).catch(() => {});
       removed();
       localStorage.removeItem("tw-ticket:" + take.id);
       localStorage.removeItem("tw-upload:" + take.id);

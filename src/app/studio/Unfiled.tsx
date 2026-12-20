@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { fileTakes, listProjects, type Project, type Space } from "@/lib/studio/catalog";
+import { fileTakes, listProjects, personOf, type Project, type Space } from "@/lib/studio/catalog";
 import type { LocalTake } from "@/lib/studio/capture";
 import css from "./Spaces.module.css";
 
@@ -13,7 +13,7 @@ const kinds: Record<LocalTake["kind"], string> = {
   styled: "Styled voice",
 };
 export const describe = (t: Pick<LocalTake, "kind" | "style" | "from" | "name">) =>
-  `${t.from || t.name || "Someone"} · ${kinds[t.kind]}${t.style ? " · " + t.style : ""}`;
+  `${personOf(t)} · ${kinds[t.kind]}${t.style ? " · " + t.style : ""}`;
 export const size = (bytes: number) =>
   bytes < 1e6 ? Math.ceil(bytes / 1000) + " KB" : +(bytes / 1e6).toFixed(1) + " MB";
 

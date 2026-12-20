@@ -17,7 +17,7 @@ type Callbacks = {
   error: (message: string) => void;
   // Host only: guests' files arriving through the call.
   incoming?: (item: Incoming | null, key: string) => void;
-  received?: (from: string) => void;
+  received?: (from: string, take: LocalTake) => void;
 };
 
 const topic = "takewell.studio";

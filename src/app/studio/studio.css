@@ -574,3 +574,8 @@
     display: none;
   }
 }
+.tw .recording-for {
+  margin: 4px 0 0;
+  color: var(--accent);
+  font-weight: 600;
+}

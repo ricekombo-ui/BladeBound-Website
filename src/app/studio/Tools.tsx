@@ -2,9 +2,19 @@
 import { useEffect, useRef, useState } from "react";
 import { Lock, Pencil, Play, Pause, RotateCcw, Plus, MonitorPlay } from "lucide-react";
 
-export function Prompter({ hidden }: { hidden: boolean }) {
+export function Prompter({
+  hidden,
+  initial,
+  onChange,
+}: {
+  hidden: boolean;
+  // A project's script replaces the browser's saved one and edits go back to it.
+  initial?: string;
+  onChange?: (text: string) => void;
+}) {
   const [script, setScript] = useState(
     () =>
+      initial ??
       localStorage.getItem("tw-script") ??
       "Welcome to the show.\n\nStart with the story behind today’s episode. What made you want to tell it?\n\nIntroduce your guests and give each of them a chance to share their perspective.\n\nWhat surprised you most along the way?\n\nBefore we wrap up, what would you like listeners to take away?",
   );
@@ -52,7 +62,8 @@ export function Prompter({ hidden }: { hidden: boolean }) {
           value={script}
           onChange={(e) => {
             setScript(e.target.value);
-            localStorage.setItem("tw-script", e.target.value);
+            if (onChange) onChange(e.target.value);
+            else localStorage.setItem("tw-script", e.target.value);
           }}
         />
       ) : (

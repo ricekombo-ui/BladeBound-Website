@@ -26,11 +26,14 @@ import {
   VideoOff,
   X,
 } from "lucide-react";
-import { Session, voiceCopy, type Phase, type Command } from "@/lib/studio/recording";
+import { Session, onSaved, voiceCopy, type Phase, type Command } from "@/lib/studio/recording";
+import { fileTakes, flushPending, type Project, type Space } from "@/lib/studio/catalog";
+import { useAutosave } from "./ProjectView";
 import { joinRoom, type Peer } from "@/lib/studio/room";
 import type { Incoming } from "@/lib/studio/transfer";
 import { Prompter, MediaBin } from "./Tools";
 import Files from "./Files";
+import type { LocalTake } from "@/lib/studio/capture";
 
 type Room = Awaited<ReturnType<typeof joinRoom>>;
 type Access = {
@@ -119,8 +122,15 @@ function Clock({ phase }: { phase: Phase }) {
   return <time>{new Date(time * 1000).toISOString().slice(11, 19)}</time>;
 }
 
-export default function Studio() {
+export default function Studio({ project, space: studio }: { project?: Project; space?: Space } = {}) {
   const [access, allow] = useState<Access>();
+  const script = useAutosave(project?.id, 1000);
+  // Every take saved on this computer during a project session is filed to it.
+  useEffect(() => {
+    if (!project) return;
+    void flushPending().catch(() => {});
+    return onSaved((take) => void fileTakes(project.id, [take]).catch(() => {}));
+  }, [project]);
   const [error, warn] = useState("");
   const [dark, theme] = useState(false);
   const [name, rename] = useState("");
@@ -283,8 +293,9 @@ export default function Studio() {
                     else delete next[key];
                     return next;
                   }),
-                received: (from: string) => {
+                received: (from: string, take: LocalTake) => {
                   count((c) => c + 1);
+                  if (project) void fileTakes(project.id, [take]).catch(() => {});
                   warn(`Received a file from ${from}. It is in Files.`);
                 },
               }),
@@ -544,6 +555,11 @@ export default function Studio() {
               <small>
                 <HardDrive size={17} /> Local recording
               </small>
+              {project && studio && (
+                <p className="recording-for">
+                  Recording for {studio.name} · {project.title}
+                </p>
+              )}
               <h1>
                 {guest ? "Join the session" : access?.host ? "Host a session" : "Your private studio"}
               </h1>
@@ -649,7 +665,11 @@ export default function Studio() {
             </div>
             {inside && (
               <>
-                <Prompter hidden={panel !== "Teleprompter"} />
+                <Prompter
+                  hidden={panel !== "Teleprompter"}
+                  initial={project?.script}
+                  onChange={project ? (text) => script.save({ script: text }) : undefined}
+                />
                 <MediaBin
                   hidden={panel !== "Media bin"}
                   present={present}

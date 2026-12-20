@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CatalogError, whoAmI } from "@/lib/studio/catalog";
+import { CatalogError, whoAmI, type Project, type Space } from "@/lib/studio/catalog";
 import Studio from "./Studio";
 import Shell from "./Shell";
 import Home, { LocalFilesButton } from "./Home";
@@ -22,6 +22,8 @@ const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 export default function Router() {
   const [view, setView] = useState<View>({ kind: "loading" });
+  // Leaving the room reloads the page, which lands back on the same project.
+  const [recording, record] = useState<{ project: Project; space: Space } | null>(null);
 
   useEffect(() => {
     // The invite lives in the URL hash, which only exists in the browser.
@@ -53,6 +55,7 @@ export default function Router() {
   }, []);
 
   if (view.kind === "guest") return <Studio />;
+  if (recording) return <Studio project={recording.project} space={recording.space} />;
   if (view.kind === "loading") return <Shell>{null}</Shell>;
   if (view.kind === "signed-out")
     return (
@@ -89,7 +92,7 @@ export default function Router() {
   if (view.kind === "project")
     return (
       <Shell back={{ href: "/studio", label: "All studios" }}>
-        <ProjectView id={view.id} />
+        <ProjectView id={view.id} onRecord={(project, space) => record({ project, space })} />
       </Shell>
     );
   return (

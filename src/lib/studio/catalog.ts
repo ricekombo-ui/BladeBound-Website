@@ -1,7 +1,8 @@
 // Studios, episode projects and the recordings catalogue, stored in Supabase and
 // guarded by row-level security (supabase/migration_studio_spaces.sql). Media never
 // goes here: the catalogue only records which computer holds each take.
-import { createClient } from "@/lib/supabase/client";
+import { createBrowserClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { LocalTake } from "./capture";
 import { deviceId, deviceLabel } from "./device";
 
@@ -53,9 +54,20 @@ export class CatalogError extends Error {
 
 type PgError = { code?: string; message?: string } | null;
 const QUEUE = "tw-catalog-queue";
-let db: ReturnType<typeof createClient> | null = null;
+let db: SupabaseClient | null = null;
 let me: Me | null = null;
-const client = () => (db ??= createClient());
+// Small writes use keepalive so a script edit made just before the tab closes is
+// still delivered; browsers cap keepalive bodies at 64 KB.
+const keepalive: typeof fetch = (input, init) =>
+  fetch(input, {
+    ...init,
+    keepalive: typeof init?.body === "string" && init.body.length < 60_000 && init.method !== "GET",
+  });
+const client = () =>
+  (db ??= createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    isSingleton: false,
+    global: { fetch: keepalive },
+  }));
 
 function fail(error: PgError, status?: number): never {
   const code = error?.code ?? "";
@@ -189,6 +201,10 @@ export async function listRecordings(projectId: string): Promise<Recording[]> {
   )) ?? []) as Recording[];
 }
 
+// Take names are "<person>-<take code>"; the catalogue shows the person.
+export const personOf = (t: { from?: string; name?: string }) =>
+  (t.from || (t.name ?? "").replace(/-[0-9a-z]{4,12}$/, "") || "Someone").slice(0, 60);
+
 type Filed = Pick<LocalTake, "id" | "kind" | "style" | "bytes" | "mime" | "created" | "name" | "from">;
 const slim = (t: Filed): Filed => ({
   id: t.id,
@@ -214,7 +230,7 @@ async function insert(projectId: string, takes: Filed[]) {
           take_id: t.id,
           device_id: device,
           device_label: label,
-          person: (t.from || t.name || "").slice(0, 60),
+          person: personOf(t),
           kind: t.kind,
           style: t.style ?? null,
           bytes: t.bytes,
