@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNext } from "@/lib/safe-next";
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -48,7 +49,8 @@ export async function middleware(request: NextRequest) {
   // Redirect logged-in users away from login page
   if (pathname === "/amc/login" && user) {
     const dashUrl = request.nextUrl.clone();
-    dashUrl.pathname = "/amc/dashboard";
+    dashUrl.pathname = safeNext(request.nextUrl.searchParams.get("next"));
+    dashUrl.search = "";
     return NextResponse.redirect(dashUrl);
   }
 

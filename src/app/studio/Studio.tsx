@@ -170,7 +170,7 @@ export default function Studio() {
     : !access.login
       ? "Guest rooms aren't set up on this site yet."
       : !access.host
-        ? "To invite guests, sign in to AMC on this same site address, then refresh this page."
+        ? "To invite guests, sign in to AMC first: use the Sign in to AMC link below the Enter button. You come straight back here."
         : !access.rooms
           ? "Group calls aren't switched on yet. Add the LiveKit settings in Vercel (Part A of the setup guide)."
           : inside
@@ -623,10 +623,8 @@ export default function Studio() {
               {access?.login && !guest && !access.host && (
                 <p>
                   Solo mode ·{" "}
-                  <a href="/amc/login" target="_blank" rel="noreferrer">
-                    Sign in to AMC
-                  </a>{" "}
-                  and refresh to host guests.
+                  <a href="/amc/login?next=/studio">Sign in to AMC</a> to host guests. You come
+                  straight back here.
                 </p>
               )}
               {access && !access.login && !guest && (

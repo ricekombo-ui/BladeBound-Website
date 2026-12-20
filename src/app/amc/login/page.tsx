@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { safeNext } from "@/lib/safe-next";
 
 export default function AMCLogin() {
   const router = useRouter();
@@ -23,7 +24,7 @@ export default function AMCLogin() {
       setError(error.message);
       setLoading(false);
     } else {
-      router.push("/amc/dashboard");
+      router.push(safeNext(new URLSearchParams(window.location.search).get("next")));
       router.refresh();
     }
   }
