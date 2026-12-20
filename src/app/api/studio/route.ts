@@ -140,7 +140,7 @@ export async function POST(req: NextRequest) {
     if (
       !config ||
       config.public ||
-      !(limit > 0 && limit <= maxBytes) ||
+      !(limit > 0) ||
       !config.allowed_mime_types?.length ||
       !config.allowed_mime_types.every((type) => /^(audio|video)\/(webm|mp4)$/.test(type))
     )
@@ -164,7 +164,7 @@ export async function POST(req: NextRequest) {
       !/^[a-zA-Z0-9_-]{1,110}\.(webm|mp4)$/.test(file) ||
       !Number.isSafeInteger(size) ||
       size <= 0 ||
-      !(size <= maxBytes)
+      !(size <= Math.min(maxBytes, limit))
     )
       return failure("Invalid file or size above the storage limit.");
     const path = owner.room + "/" + owner.sub + "_" + file;
