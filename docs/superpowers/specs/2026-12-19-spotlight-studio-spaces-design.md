@@ -56,9 +56,9 @@ Spotlight (`/studio` on bladebound.games, unlisted) should open on a home screen
 
 - `/studio` (no invite in URL): signed out → short screen with **Sign in** (to `/amc/login?next=/studio`); signed in member → **home**: "My studios", "Shared studios" (cards; New studio: name + private/shared), "Unfiled on this computer". Non-member signed in → "This account doesn't have studio access".
 - `/studio#invite=…`: unchanged guest flow (lobby, consent, join, auto-send to host).
-- `/studio/s/[spaceId]`: studio page: project list (title, date, status, count of recordings), New project, rename/visibility/delete for the owner.
-- `/studio/p/[projectId]`: project page: title/date/status editing, **Record** (opens the existing lobby → room or solo, tagged with this project), Script editor, Edit notes, Recordings list.
-- Middleware protects `/studio/s/*` and `/studio/p/*` like AMC (member required); data access is additionally enforced by RLS. Public nav, footer and the dice intro stay off all `/studio` paths.
+- `/studio?space=<id>`: studio page: project list (title, date, status, count of recordings), New project, rename/visibility/delete for the owner.
+- `/studio?project=<id>`: project page: title/date/status editing, **Record** (opens the existing lobby → room or solo, tagged with this project), Script editor, Edit notes, Recordings list.
+- Builder call (plan stage): studio and project pages are views of the single `/studio` page addressed as `/studio?space=<id>` and `/studio?project=<id>`, not separate server routes. The pages carry no data of their own; every read and write goes through Supabase RLS, which is the real access control, and this keeps the guest invite flow on one page. Public nav, footer and the dice intro stay off all `/studio` paths.
 
 ### Behaviour
 
