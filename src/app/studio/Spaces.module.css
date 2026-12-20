@@ -1,0 +1,195 @@
+.page {
+  height: auto;
+  min-height: 100dvh;
+}
+.page .main {
+  width: min(980px, 100%);
+  margin: 0 auto 48px;
+  display: grid;
+  gap: 22px;
+}
+.page .card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px 22px;
+  display: grid;
+  gap: 12px;
+}
+.page .card h2 {
+  margin: 0;
+}
+.page .muted {
+  color: var(--muted);
+  margin: 0;
+}
+.page .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.page .tile {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  border: 1px solid transparent;
+}
+.page .tile:hover {
+  border-color: var(--accent);
+}
+.page .tile strong {
+  font-size: 16px;
+}
+.page .badge {
+  justify-self: start;
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.page .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.page .spread {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.page .list {
+  display: grid;
+  gap: 8px;
+}
+.page .item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+.page a.item:hover {
+  outline: 1px solid var(--accent);
+}
+.page .button,
+.page .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9px;
+  padding: 9px 14px;
+  font-weight: 600;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+  font-size: 13px;
+}
+.page .primary {
+  background: var(--accent);
+  color: var(--ink);
+}
+.page .button:disabled,
+.page .primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.page .input,
+.page .select,
+.page .area {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 9px 11px;
+  font: inherit;
+}
+.page .input {
+  flex: 1;
+  min-width: 180px;
+}
+.page .area {
+  width: 100%;
+  min-height: 180px;
+  resize: vertical;
+  line-height: 1.55;
+}
+.page .field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 560;
+}
+.page .fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+.page .alert {
+  border-left: 3px solid var(--accent);
+  padding: 6px 10px;
+  margin: 0;
+}
+.page .back {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13px;
+}
+.page .back:hover {
+  color: var(--text);
+}
+.page .files {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  max-height: 70vh;
+  display: grid;
+}
+.page a.tile,
+.page a.item,
+.page a.primary,
+.page a.button {
+  text-decoration: none;
+}
+.page .area {
+  min-height: 260px;
+  font-weight: 450;
+  font-size: 14px;
+}
+.page .card :is(input, select, textarea):is(.input, .select, .area) {
+  display: block;
+  margin-top: 0;
+  min-height: 40px;
+  font-size: 14px;
+  background: var(--bg);
+  padding: 9px 11px;
+}
+.page .card textarea.area {
+  min-height: 260px;
+  font-weight: 450;
+}
+.page .card .row :is(input, select):is(.input, .select) {
+  display: inline-block;
+  width: auto;
+}
+.page .card .row input.input {
+  flex: 1;
+}
+.page.page {
+  height: auto;
+  min-height: 100dvh;
+}

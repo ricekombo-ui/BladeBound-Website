@@ -11,7 +11,7 @@ import SiteBackground from "@/components/ui/SiteBackground";
 
 export default function ClientShell({ children, navigation, footer }: { children: ReactNode; navigation: ReactNode; footer: ReactNode }) {
   const pathname = usePathname();
-  if (pathname === "/studio") return <>{children}</>;
+  if (pathname.startsWith("/studio")) return <>{children}</>;
   // The dice intro is for public visitors; it hid the AMC sign-in form.
   const internal = pathname.startsWith("/amc");
   return (

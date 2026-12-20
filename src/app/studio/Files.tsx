@@ -67,7 +67,7 @@ function claims(ticket: string) {
   }
 }
 
-function LocalFile({
+export function LocalFile({
   take,
   original,
   status,

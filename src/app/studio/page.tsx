@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Studio from "./Studio";
+import Router from "./Router";
 import "./studio.css";
 
 export const metadata: Metadata = {
@@ -12,5 +12,5 @@ export const metadata: Metadata = {
 };
 
 export default function StudioPage() {
-  return <Studio />;
+  return <Router />;
 }
