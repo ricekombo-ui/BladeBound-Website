@@ -5,7 +5,9 @@ export type RemoteFile = { name: string; url: string };
 
 export function filename(take: LocalTake) {
   const stem = take.name.replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 60);
-  return `${stem}_${take.kind}_${take.id}.${take.mime.includes("mp4") ? "mp4" : "webm"}`;
+  const ext = take.mime.includes("wav") ? "wav" : take.mime.includes("mp4") ? "mp4" : "webm";
+  const kind = take.style ? `${take.kind}-${take.style.replace(/[^a-zA-Z0-9]+/g, "")}` : take.kind;
+  return `${stem}_${kind}_${take.id}.${ext}`;
 }
 
 async function request<T>(body: object, signal: AbortSignal, allowMissing = false): Promise<T> {

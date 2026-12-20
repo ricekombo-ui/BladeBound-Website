@@ -12,6 +12,13 @@ Open **[the local studio](http://127.0.0.1:3471/studio)** in desktop Chrome, Edg
 
 Recordings live in IndexedDB for this exact browser profile and origin. For example, localhost and 127.0.0.1 have separate libraries. Clearing site data, private browsing or storage eviction can erase them. Interrupted recordings may be partial or unplayable. On disconnect check every computer and stop locally if necessary.
 
+## Styled voice copies and stems
+
+- Every person's tracks are separate files (microphone, camera, screen, optional enhanced voice). After uploads the host opens **Files → Room uploads → Refresh → Download all stems** to get each person's files, named by person, for separate tracks in DaVinci Resolve.
+- **Files → Style** on any WebM recording (or **Style a file from this computer** for a downloaded stem) makes a new mono 48 kHz WAV. Presets: Natural, Podcast, Broadcast. Moving any control switches to Manual: noise removal off/light/strong, volume leveling off/gentle/podcast, a four-band EQ (warmth 120 Hz, boxiness 350 Hz, clarity 3 kHz, air 10 kHz, ±12 dB) and a de-esser. The original is never changed.
+- Processing runs locally in 30-second slices with one second of overlap (no memory blow-up on long takes, no seam clicks); about 50× real time with noise removal. Output starts about 7 ms later than the source because of Opus pre-skip; align by waveform in the editor if needed.
+- Styled copies are local only (not uploadable). Run `node tests/styles.mjs` (needs ffmpeg) to check slice seams, length and that noise removal is not silent.
+
 ## Opera GX
 
 Opera GX is supported (tested with 141 on Windows: devices, recording, screen share, enhanced voice, recovery, download). Its gaming extras can interfere with a take:

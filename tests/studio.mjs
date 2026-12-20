@@ -41,6 +41,9 @@ import assert from "node:assert/strict";
 
     await p.goto(base + "/studio");
     await p.waitForTimeout(350);
+    // Invite is always visible for non-guests and explains what is missing.
+    await click("Invite");
+    await p.getByText(/guest rooms aren't set up|sign in to AMC|Group calls aren't switched on/i).first().waitFor();
     assert.match(await p.locator("meta[name=robots]").getAttribute("content"), /noindex/);
     assert.equal(await p.locator("nav").count(), 0);
 
@@ -92,6 +95,12 @@ import assert from "node:assert/strict";
     );
     const [download] = await Promise.all([p.waitForEvent("download"), click("Download")]);
     console.log("Playable/downloaded", download.suggestedFilename());
+    // Style the camera take: its WebM interleaves video, which the reader must skip.
+    const camera = p.locator("article", { has: p.getByText("Camera", { exact: true }) }).first();
+    await camera.getByRole("button", { name: "Style", exact: true }).click();
+    await camera.getByRole("button", { name: "Make Podcast copy" }).click();
+    await p.getByText("Styled voice · Podcast", { exact: true }).waitFor({ timeout: 30000 });
+    await p.getByRole("button", { name: /^Download all \(/ }).waitFor();
     await p.setViewportSize({ width: 390, height: 844 });
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= 390));
     await click("Close panel");

@@ -4,6 +4,21 @@ Solo recording at `/studio` already works with no setup. The steps below turn on
 
 Never paste these keys into a chat, an email or a file. They only go into Vercel.
 
+## First test with a real guest (free)
+
+To invite someone, record, and then download their uploaded file, do these in order. Everything stays free because test takes are kept short.
+
+1. **Part A** below (group calls).
+2. **Part B, free test version:** skip B1 (no upgrade). In B2 set the bucket's **Restrict file upload size** to `50` MB. In B3 set `STUDIO_MAX_FILE_MB` to `50`. On the free plan a 50 MB file is about 2–3 minutes of camera video, or about 50 minutes of microphone-only audio, so keep test takes short or use microphone only.
+3. **Let your guest open the preview.** Previews are locked behind a Vercel login, which your guest doesn't have. In Vercel open **blade-bound-website** → **Settings** → **Deployment Protection** → switch **Vercel Authentication** off → **Save**. This only affects preview copies. The live site is already public, and the studio still needs your invite link. Switch it back on after testing.
+4. **Redeploy** (Vercel → **Deployments** → newest `codex/takewell-studio` → three dots → **Redeploy**). Open that deployment's address and add `/studio` to the end. Sign in to AMC at `/amc/login` on that **same address** first, then go back to `/studio` and refresh.
+5. Click **Start a room**, then **Invite**. That copies the guest link. Send it privately (Discord DM is fine). It works for eight hours, only while you are in the room.
+6. When everyone is in, click **Record**, talk for a minute, then **Stop**.
+7. Each person opens **Files** and clicks **Upload** on their recordings, keeping Files open until it says "Uploaded · size verified".
+8. You open **Files** → **Room uploads** → **Refresh** → **Download all stems**. Each file is named after its person and track (mic, camera, screen).
+
+Tell Claude when steps 1–4 are done, and Claude will check everything before you bring in a guest.
+
 ## Using Opera GX
 
 The studio works in Opera GX. Four habits keep your recordings safe:

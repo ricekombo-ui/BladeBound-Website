@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { decodeJwt } from "jose";
-import { Check, CloudUpload, Download, HardDrive, Pause, Play, RefreshCw, Trash2 } from "lucide-react";
+import { Check, CloudUpload, Download, FileAudio, HardDrive, Pause, Play, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 import { deleteTake, listTakes, readTake, type LocalTake } from "@/lib/studio/capture";
 import { filename, library, uploadTake, type RemoteFile } from "@/lib/studio/upload";
+import { supportsStyling } from "@/lib/studio/styles";
+import StylePanel from "./StylePanel";
 import css from "./Files.module.css";
 
 type Props = {
@@ -15,7 +17,24 @@ type Props = {
   notify: (s: string) => void;
 };
 type Entry = { take: LocalTake; original: string; status: string | null };
-const labels = { audio: "Microphone", camera: "Camera", screen: "Screen", enhanced: "Enhanced voice" };
+const labels = {
+  audio: "Microphone",
+  camera: "Camera",
+  screen: "Screen",
+  enhanced: "Enhanced voice",
+  styled: "Styled voice",
+};
+const label = (take: LocalTake) => labels[take.kind] + (take.style ? " · " + take.style : "");
+
+function save(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const message = (error: unknown) =>
   error instanceof Error ? error.message : "Check your connection and try again.";
 const size = (bytes: number) =>
@@ -40,7 +59,11 @@ function LocalFile({
   maxBytes,
   notify,
   removed,
-}: Entry & Omit<Props, "host"> & { removed: () => void }) {
+  added,
+}: Entry & Omit<Props, "host"> & { removed: () => void; added: (take: LocalTake) => void }) {
+  const [styling, setStyling] = useState(false);
+  const styleable =
+    take.complete && take.kind !== "styled" && take.mime.includes("webm") && supportsStyling();
   const [preview, setPreview] = useState("");
   const [error, setError] = useState("");
   const [sent, setSent] = useState(status);
@@ -53,7 +76,9 @@ function LocalFile({
   const owner = claims(original);
   const different =
     ticket && ticket !== original && (!owner?.room || claims(ticket)?.room !== owner.room);
-  const blocked = !take.complete
+  const blocked = take.kind === "styled"
+    ? "Styled copy. Download it, or style the original again."
+    : !take.complete
     ? "Interrupted take. Download what was saved."
     : !original
       ? "Local file only."
@@ -95,7 +120,7 @@ function LocalFile({
       if (job.signal.aborted) return;
       localStorage.setItem("tw-upload:" + take.id, "verified");
       setSent("verified");
-      notify(labels[take.kind] + " uploaded. File size verified.");
+      notify(label(take) + " uploaded. File size verified.");
     } catch (err) {
       if (!job.signal.aborted) setError(message(err));
     } finally {
@@ -118,11 +143,8 @@ function LocalFile({
       if (!mounted.current) return;
       const url = URL.createObjectURL(blob);
       if (download) {
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = filename(take);
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        URL.revokeObjectURL(url);
+        save(blob, filename(take));
       } else {
         URL.revokeObjectURL(object.current);
         object.current = url;
@@ -139,7 +161,7 @@ function LocalFile({
       : "There is no verified upload. Download a copy first.";
     if (
       !window.confirm(
-        `Permanently delete ${labels[take.kind]} for ${take.name} from this browser? ${warning}`,
+        `Permanently delete ${label(take)} for ${take.name} from this browser? ${warning}`,
       )
     )
       return;
@@ -156,7 +178,7 @@ function LocalFile({
   return (
     <article className={css.row}>
       <div className={css.line}>
-        <strong>{labels[take.kind]}</strong>
+        <strong>{label(take)}</strong>
         <span>{size(take.bytes)}</span>
       </div>
       <p>
@@ -177,10 +199,16 @@ function LocalFile({
           <Download size={14} />
           Download
         </button>
+        {styleable && (
+          <button onClick={() => setStyling(!styling)} disabled={busy}>
+            <Sparkles size={14} />
+            Style
+          </button>
+        )}
         <button
           onClick={remove}
           disabled={busy || transferring}
-          aria-label={`Delete local ${labels[take.kind]} recording`}
+          aria-label={`Delete local ${label(take)} recording`}
           title="Delete local copy"
         >
           <Trash2 size={15} />
@@ -210,6 +238,18 @@ function LocalFile({
         </button>
       )}
       {error && <p role="alert">{error}</p>}
+      {styling && (
+        <StylePanel
+          name={take.name}
+          source={() => readTake(take.id)}
+          close={() => setStyling(false)}
+          done={(made) => {
+            setStyling(false);
+            added(made);
+            notify("Styled copy saved. It is listed under On this device.");
+          }}
+        />
+      )}
     </article>
   );
 }
@@ -236,6 +276,19 @@ function Library({ ticket }: { ticket: string }) {
     }
   }
 
+  async function all() {
+    if (!items?.length) return;
+    // One click per file; the browser may ask once to allow several downloads.
+    for (const item of items) {
+      const link = document.createElement("a");
+      link.href = item.url;
+      link.download = item.name || "";
+      link.rel = "noreferrer";
+      link.click();
+      await pause(700);
+    }
+  }
+
   return (
     <section>
       <div className={css.line}>
@@ -251,8 +304,13 @@ function Library({ ticket }: { ticket: string }) {
           ? "Refresh to see files uploaded by everyone in this room."
           : !items.length
             ? "No uploaded files yet."
-            : "Refresh after five minutes for fresh download links."}
+            : "Each person's tracks are separate files (stems), named by person. Refresh after five minutes for fresh download links."}
       </p>
+      {!!items?.length && (
+        <button className={css.send} onClick={all}>
+          <Download size={15} /> Download all stems ({items.length})
+        </button>
+      )}
       {items?.map((item) => (
         <a key={item.name} href={item.url} download rel="noreferrer">
           <Download size={15} />
@@ -295,6 +353,19 @@ function SavedRooms({ entries }: { entries: Entry[] }) {
 export default function Files({ ticket, host, maxBytes, busy, notify }: Props) {
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [error, setError] = useState("");
+  const [picked, pick] = useState<File | null>(null);
+  const added = (take: LocalTake) =>
+    setEntries((old) => [{ take, original: "", status: null }, ...(old ?? [])]);
+  async function downloadAll() {
+    for (const { take } of entries ?? []) {
+      try {
+        save(await readTake(take.id), filename(take));
+      } catch (err) {
+        notify(message(err));
+      }
+      await pause(700);
+    }
+  }
   useEffect(() => {
     let current = true;
     listTakes()
@@ -337,6 +408,11 @@ export default function Files({ ticket, host, maxBytes, busy, notify }: Props) {
             ? "Finish recording before uploading."
             : "Download a backup before clearing site data. Closing Files pauses uploads."}
         </p>
+        {!!entries?.length && (
+          <button onClick={downloadAll} disabled={busy}>
+            <Download size={14} /> Download all ({entries.length})
+          </button>
+        )}
         {error && <p role="alert">{error}</p>}
         {!error && !entries?.length && (
           <p>{entries ? "No files saved yet." : "Checking this browser…"}</p>
@@ -352,10 +428,43 @@ export default function Files({ ticket, host, maxBytes, busy, notify }: Props) {
               maxBytes={maxBytes}
               notify={notify}
               removed={() => setEntries((old) => old?.filter((e) => e.take.id !== entry.take.id) ?? [])}
+              added={added}
             />
           ))}
         </div>
       </section>
+      {supportsStyling() && (
+        <section>
+          <strong>
+            <FileAudio size={16} />
+            Style a file from this computer
+          </strong>
+          <p>Pick a WebM recording (for example a guest&apos;s downloaded stem) to make a styled voice copy.</p>
+          <input
+            type="file"
+            accept=".webm,audio/webm,video/webm"
+            disabled={busy}
+            onChange={(e) => {
+              pick(e.target.files?.[0] ?? null);
+              // Allow choosing the same file again for another style.
+              e.target.value = "";
+            }}
+          />
+          {picked && (
+            <StylePanel
+              key={picked.name + picked.size}
+              name={picked.name.replace(/\.[^.]+$/, "").slice(0, 60)}
+              source={async () => picked}
+              close={() => pick(null)}
+              done={(made) => {
+                pick(null);
+                added(made);
+                notify("Styled copy saved. It is listed under On this device.");
+              }}
+            />
+          )}
+        </section>
+      )}
     </div>
   );
 }

@@ -6,7 +6,8 @@ export type LocalTake = {
   mime: string;
   bytes: number;
   complete: boolean;
-  kind: "camera" | "screen" | "audio" | "enhanced";
+  kind: "camera" | "screen" | "audio" | "enhanced" | "styled";
+  style?: string;
 };
 
 const active = new Set<string>();
@@ -103,6 +104,40 @@ export async function deleteTake(id: string): Promise<void> {
   } finally {
     db.close();
   }
+}
+
+// A derived file (styled voice copy) written slice by slice. Data chunks start at
+// sequence 1; the header, known only at the end, is stored as sequence 0 so reads
+// return header-first. An unfinished copy stays complete=false and can be deleted.
+export async function createTake(name: string, kind: LocalTake["kind"], mime: string, style?: string) {
+  const take: LocalTake = { id: crypto.randomUUID(), created: Date.now(), name, kind, mime, bytes: 0, complete: false, style };
+  const db = await openStore();
+  let sequence = 1;
+  const put = (data: Blob, at: number, done: boolean) =>
+    transact(db, "readwrite", (takes, chunks) => {
+      chunks.put(data, [take.id, at]);
+      take.bytes += data.size;
+      take.complete = done;
+      takes.put({ ...take });
+      return () => undefined;
+    }).catch((error) => {
+      throw new Error(diskMessage(error));
+    });
+  active.add(take.id);
+  return {
+    append: (data: Blob) => put(data, sequence++, false),
+    async finish(header: Blob) {
+      await put(header, 0, true);
+      active.delete(take.id);
+      db.close();
+      return { ...take };
+    },
+    async discard() {
+      active.delete(take.id);
+      db.close();
+      if (take.bytes) await deleteTake(take.id).catch(() => {});
+    },
+  };
 }
 
 function diskMessage(error: unknown): string {

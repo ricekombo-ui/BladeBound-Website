@@ -121,3 +121,84 @@
   border-radius: 8px;
   background: black;
 }
+
+.style {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: grid;
+  gap: 8px;
+}
+.style label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.style label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.style select,
+.style input[type="range"] {
+  width: 100%;
+}
+.style select {
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px;
+}
+.files .chosen {
+  outline: 2px solid var(--accent);
+}
+.style input[type="range"] {
+  appearance: none;
+  height: 18px;
+  margin: 2px 0 0;
+  background: transparent;
+}
+.style input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.style input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--panel);
+}
+.style input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.style input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--panel);
+}
+.files input[type="file"] {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  max-width: 100%;
+}
+.files input[type="file"]::file-selector-button {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 10px;
+  margin-right: 8px;
+  font-weight: 560;
+  cursor: pointer;
+}

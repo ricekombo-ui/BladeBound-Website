@@ -158,6 +158,18 @@ export default function Studio() {
     screen,
   };
   const participants = [me, ...peers];
+  // Plain-words reason when a guest link can't be made yet.
+  const inviteHelp = !access
+    ? "Checking access…"
+    : !access.login
+      ? "Guest rooms aren't set up on this site yet."
+      : !access.host
+        ? "To invite guests, sign in to AMC on this same site address, then refresh this page."
+        : !access.rooms
+          ? "Group calls aren't switched on yet. Add the LiveKit settings in Vercel (Part A of the setup guide)."
+          : inside
+            ? "You're in solo mode. Reload the page and choose Start a room to invite guests."
+            : "Enter your name, enable your devices, then click Start a room. The Invite button then copies the guest link.";
   const feature =
     participants.find((p) => p.screen) ?? participants.find((p) => p.id === selected) ?? me;
 
@@ -397,15 +409,21 @@ export default function Studio() {
               <Clock phase={phase} key={clock} />
             </>
           )}
-          {link && (
+          {!guest && (
             <button
               title="Invite up to five guests"
-              onClick={() =>
+              disabled={pending}
+              onClick={() => {
+                if (!link) {
+                  if (!inside && access?.host && access.rooms && source && name.trim()) void join();
+                  else warn(inviteHelp);
+                  return;
+                }
                 navigator.clipboard
                   .writeText(link)
                   .then(() => warn("Guest link copied. Expires in eight hours."))
-                  .catch(() => open("People"))
-              }
+                  .catch(() => open("People"));
+              }}
             >
               <Copy size={16} />
               <span>Invite</span>
@@ -635,7 +653,7 @@ export default function Studio() {
                       ? "Call disconnected."
                       : guest
                         ? "Guest session"
-                        : "Solo recording. Join a configured host room to invite guests."}
+                        : inviteHelp}
                   </p>
                 )}
                 <p>
