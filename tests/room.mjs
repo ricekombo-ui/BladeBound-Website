@@ -8,7 +8,8 @@ import { RoomServiceClient, AccessToken } from "livekit-server-sdk";
     server = new RoomServiceClient("http://127.0.0.1:7880", "devkey", "secret");
   await server.createRoom({ name: room, maxParticipants: 6 });
   const browser = await chromium.launch({
-    channel: "chrome",
+    // STUDIO_BROWSER: path to another Chromium browser, e.g. Opera GX's opera.exe.
+    ...(process.env.STUDIO_BROWSER ? { executablePath: process.env.STUDIO_BROWSER } : { channel: "chrome" }),
     args: [
       "--use-fake-ui-for-media-stream",
       "--use-fake-device-for-media-stream",

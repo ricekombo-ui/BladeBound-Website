@@ -2,7 +2,8 @@ import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 (async () => {
   const browser = await chromium.launch({
-    channel: "chrome",
+    // STUDIO_BROWSER: path to another Chromium browser, e.g. Opera GX's opera.exe.
+    ...(process.env.STUDIO_BROWSER ? { executablePath: process.env.STUDIO_BROWSER } : { channel: "chrome" }),
     args: [
       "--use-fake-ui-for-media-stream",
       "--use-fake-device-for-media-stream",

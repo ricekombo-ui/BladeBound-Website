@@ -168,6 +168,9 @@ export default function Studio() {
     api({ action: "access", invite: incoming.current })
       .then(allow)
       .catch((e) => warn(e.message));
+    // Ask the browser not to evict local takes under storage pressure. Chromium
+    // browsers (Chrome, Edge, Opera GX) decide silently; a refusal changes nothing.
+    void navigator.storage?.persist?.().catch(() => {});
     navigator.storage?.estimate().then((e) => {
       if (e.quota) space(((e.quota - (e.usage || 0)) / 1e9).toFixed(1) + " GB browser space available");
     });
@@ -212,7 +215,7 @@ export default function Studio() {
       preview(s);
       video(!audioOnly);
     } catch {
-      warn("Check microphone and camera permissions, or try microphone only in Chrome or Edge.");
+      warn("Check microphone and camera permissions, or try microphone only in Chrome, Edge or Opera GX.");
     } finally {
       wait(false);
     }

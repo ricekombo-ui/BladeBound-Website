@@ -142,7 +142,7 @@ export function MediaBin({
         await present(stream);
       } else {
         const el = element.current as HTMLVideoElement & { captureStream?: () => MediaStream };
-        if (!el?.captureStream) throw new Error("Use Chrome or Edge for sharing local clips.");
+        if (!el?.captureStream) throw new Error("Use Chrome, Edge or Opera GX for sharing local clips.");
         el.currentTime = 0;
         await el.play();
         const stream = el.captureStream();

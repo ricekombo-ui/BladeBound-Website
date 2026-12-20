@@ -1,6 +1,6 @@
 # Spotlight on Bladebound
 
-Open **[the local studio](http://127.0.0.1:3471/studio)** in desktop Chrome or Edge. The unlisted path is `/studio`. It has no link on the public site. Anyone with that path can record solo on their own computer. Only a signed-in AMC member with a profile can create a room or review room uploads. A guest needs a valid invite and must agree to the host's recording controls.
+Open **[the local studio](http://127.0.0.1:3471/studio)** in desktop Chrome, Edge or Opera GX. The unlisted path is `/studio`. It has no link on the public site. Anyone with that path can record solo on their own computer. Only a signed-in AMC member with a profile can create a room or review room uploads. A guest needs a valid invite and must agree to the host's recording controls.
 
 ## Try a take
 
@@ -11,6 +11,17 @@ Open **[the local studio](http://127.0.0.1:3471/studio)** in desktop Chrome or E
 5. **Stop** and confirm. Each person's Files panel contains their own recordings. Preview and download backups before closing the studio. With storage enabled, upload each file from that device and keep Files open. Closing Files pauses transfers. The host can refresh Room uploads to collect the copies.
 
 Recordings live in IndexedDB for this exact browser profile and origin. For example, localhost and 127.0.0.1 have separate libraries. Clearing site data, private browsing or storage eviction can erase them. Interrupted recordings may be partial or unplayable. On disconnect check every computer and stop locally if necessary.
+
+## Opera GX
+
+Opera GX is supported (tested with 141 on Windows: devices, recording, screen share, enhanced voice, recovery, download). Its gaming extras can interfere with a take:
+
+- **GX Cleaner** and "clear browsing data" with cookies or site data erase the local recordings. Download your files first.
+- **GX Control → RAM limiter** with *Hard limit* on can unload tabs. Keep the studio tab in front while recording, or switch the hard limit off.
+- **Force Dark Pages** recolours the studio's own light mode. Use the studio's moon button instead.
+- If you use Opera's **VPN** or ad blocker and the call will not connect, switch them off for the site.
+
+To run the solo test in Opera GX set `STUDIO_BROWSER` to its `opera.exe`, for example `C:\Users\<you>\AppData\Local\Programs\Opera GX\opera.exe`.
 
 ## Start locally
 

@@ -22,7 +22,7 @@ Update this file at every milestone and whenever plan usage nears its limit. It 
    - `STUDIO_SIGNING_SECRET` (random, 32+ chars).
    - Private Supabase bucket `studio-originals`; decide storage plan (free tier 50 MB per file is too small for real video), `STUDIO_MAX_FILE_MB`, `STUDIO_UPLOADS=enabled`, `SUPABASE_SERVICE_ROLE_KEY` server-side.
    - Owner for retention and cleanup of cloud files.
-6. [ ] Hosted preview tests: AMC host vs nonmember vs expired invite, real upload and host download, multi-computer call, disconnect and rejoin, long take and sync.
+6. [ ] Hosted preview tests (run the host side in **Opera GX**, Daniel's main browser; at least one guest in Chrome): AMC host vs nonmember vs expired invite, real upload and host download, multi-computer call, disconnect and rejoin, long take and sync.
 7. [ ] Merge to main only with Daniel's OK.
 
 ## Log
@@ -33,3 +33,4 @@ Update this file at every milestone and whenever plan usage nears its limit. It 
 - 2026-12-19: Step 4 done. Pushed `codex/takewell-studio`; Vercel preview for blade-bound-website built OK (behind Vercel login): latest preview (commit bbe02328): https://blade-bound-website-jriwxhl3t-ricekombo-uis-projects.vercel.app/studio (URL changes per commit). Step 5: wrote `STUDIO-SETUP.md` for Daniel. Chrome's default ~2.5 Mbps means ~1.1 GB per camera-hour, so uploads need Supabase Pro; recommended path is calls now (Part A, free) and uploads only if he pays for Pro.
 - NEXT STEP: once Daniel says Part A is done, open the preview in his Chrome (signed into Vercel and AMC) and run step 6 tests.
 - 2026-12-19: Hosted smoke test not run: Claude in Chrome was unreachable and the preview needs Vercel login. Usage at stop: 5h 49%, weekly 12%. Old Codex `next start` on 127.0.0.1:3471 (PID 38076) is still running; safe for Daniel to close.
+- 2026-12-19: Daniel's main browser is **Opera GX**. Solo test passes in Opera GX 141.0.6089.72 (throwaway profile, `STUDIO_BROWSER` env) and still in Chrome. Added `navigator.storage.persist()`, named Opera GX in error text, and GX tips (GX Cleaner erases undownloaded takes, RAM limiter hard limit, Force Dark Pages, VPN/ad blocker) in STUDIO.md and STUDIO-SETUP.md. Unverified until hosted test: Opera VPN/ad blocker with LiveKit Cloud.

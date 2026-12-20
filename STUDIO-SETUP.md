@@ -4,6 +4,15 @@ Solo recording at `/studio` already works with no setup. The steps below turn on
 
 Never paste these keys into a chat, an email or a file. They only go into Vercel.
 
+## Using Opera GX
+
+The studio works in Opera GX. Four habits keep your recordings safe:
+
+1. Don't run **GX Cleaner** (or clear cookies/site data) until you've clicked **Download** on your files. It deletes recordings that haven't been downloaded.
+2. If **GX Control → RAM limiter → Hard limit** is on, keep the studio tab in front while recording, or switch the hard limit off.
+3. If pages look oddly coloured, turn off **Force Dark Pages** for the site and use the studio's own moon button.
+4. If a call won't connect, switch off Opera's **VPN** and ad blocker for bladebound.games.
+
 ## Part A: group calls (about 15 minutes, free)
 
 ### A1. Make a LiveKit Cloud project
