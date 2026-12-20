@@ -1,0 +1,123 @@
+.files {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  color: var(--text);
+  background: var(--panel);
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 15px 18px;
+}
+.files section + section {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.files strong,
+.files button,
+.files a,
+.line,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.files strong {
+  font-weight: 620;
+}
+.files section > strong {
+  font-size: 15px;
+}
+.files p,
+.files .line span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.files p {
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  margin: 6px 0 0;
+}
+.files p[role="alert"] {
+  color: var(--text);
+  border-left: 2px solid var(--accent);
+  padding-left: 8px;
+}
+.files .row {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 14px;
+}
+.line {
+  justify-content: space-between;
+}
+.actions {
+  flex-wrap: wrap;
+  margin: 10px 0 7px;
+}
+.files button {
+  background: var(--surface);
+  color: var(--text);
+  justify-content: center;
+  border-radius: 8px;
+  font-weight: 560;
+  font-size: 12px;
+  padding: 7px 9px;
+  min-height: 34px;
+}
+.actions button {
+  flex: 1;
+}
+.actions button:last-child {
+  flex: 0 0 34px;
+}
+.files button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.files .send {
+  width: 100%;
+  background: var(--accent);
+  color: var(--ink);
+}
+.files button:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+.files .done {
+  font-size: 12px;
+  color: var(--accent);
+}
+.files select {
+  width: 100%;
+  margin: 6px 0 14px;
+  padding: 8px;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 8px;
+}
+.files progress {
+  width: 100%;
+  min-width: 30px;
+  height: 8px;
+  accent-color: var(--accent);
+}
+.files a {
+  overflow-wrap: anywhere;
+  margin-top: 10px;
+  color: var(--accent);
+  font-size: 12px;
+}
+.files svg {
+  flex: none;
+}
+.files video,
+.files audio {
+  display: block;
+  margin-top: 10px;
+  width: 100%;
+  max-height: 220px;
+}
+.files video {
+  border-radius: 8px;
+  background: black;
+}

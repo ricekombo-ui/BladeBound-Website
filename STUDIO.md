@@ -1,0 +1,38 @@
+# Spotlight on Bladebound
+
+Open **[the local studio](http://127.0.0.1:3471/studio)** in desktop Chrome or Edge. The unlisted path is `/studio`. It has no link on the public site. Anyone with that path can record solo on their own computer. Only a signed-in AMC member with a profile can create a room or review room uploads. A guest needs a valid invite and must agree to the host's recording controls.
+
+## Try a take
+
+1. Enter your name. Choose microphone only if desired. Enable the devices and check the preview. Use the moon or sun at the top right to change themes.
+2. Enter the studio. Use **Edit** to paste a script, then **Done** and **Start scrolling**. The script and theme are saved in this browser profile. Don't use a shared computer for sensitive material.
+3. For a group, sign in through AMC, refresh the studio, start the room, and copy **Invite**. Share privately. Wait for all guests to enter before recording. Check **People** for each person's reported state. Late arrivals will need a new take.
+4. Click **Record**. During recording, present a window or a local file to capture a separate track. An entire desktop share can reveal the teleprompter. Device controls also affect the original recording.
+5. **Stop** and confirm. Each person's Files panel contains their own recordings. Preview and download backups before closing the studio. With storage enabled, upload each file from that device and keep Files open. Closing Files pauses transfers. The host can refresh Room uploads to collect the copies.
+
+Recordings live in IndexedDB for this exact browser profile and origin. For example, localhost and 127.0.0.1 have separate libraries. Clearing site data, private browsing or storage eviction can erase them. Interrupted recordings may be partial or unplayable. On disconnect check every computer and stop locally if necessary.
+
+## Start locally
+
+Use Node 24, npm and an installed Chrome. Run in this worktree. No accounts are needed for solo testing.
+
+```powershell
+npm.cmd ci
+npm.cmd run build
+npm.cmd run start -- --hostname 127.0.0.1 --port 3471
+```
+
+In another terminal, run `node tests/studio.mjs` for the solo workflow and access-denial checks. With a local LiveKit test server running via `livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1`, run `node tests/room.mjs` to exercise six Chrome sessions with test devices. Only bind dev services to loopback. The test mocks the application token endpoint and runs real media and data channels through the local server. Never use development keys in a deployment.
+
+## Hosted preview checklist
+
+- Keep changes on the development branch. Verify the preview belongs to the correct Vercel project, `blade-bound-website`. Keep `main` unchanged until reviewed.
+- Configure the existing Supabase public URL and anonymous key. Test a real AMC profile, a nonmember and an expired guest URL. The studio API validates the Supabase user and checks membership on the server. No changes to existing tables are required.
+- For remote calls configure `LIVEKIT_URL` (wss), `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` and a separate random `STUDIO_SIGNING_SECRET` of at least 32 characters in the server environment. Do not enable egress or recording on the call server. Preview media crosses the network. Original recording files are written locally. Invitations last eight hours and guests can join only while the host is present. Anyone holding the link can join within that window up to six total seats.
+- For uploads create a **private** Supabase Storage bucket named `studio-originals`. Check existing storage policies for broad read or write grants. Allow only audio and video WebM and MP4. Enforce a file limit in Storage as well as in the app. Configure `SUPABASE_SERVICE_ROLE_KEY` and the signing secret server-side, set `STUDIO_MAX_FILE_MB` to the actual limit in decimal MB (defaults to 50), then set `STUDIO_UPLOADS=enabled`. Never put privileged credentials in NEXT_PUBLIC variables. No storage changes are automatic.
+- Each client obtains a signed upload for its room and participant path, then transfers directly via TUS. Upload tickets expire after 24 hours. Successful verification means byte counts match. Host download links last five minutes. Retention and cleanup of cloud files need an owner and policy. The [free project limit](https://supabase.com/docs/guides/storage/uploads/file-limits) is too small for typical full-length video. Budget for enough total capacity and set suitable [resumable upload](https://supabase.com/docs/guides/storage/uploads/resumable-uploads) limits before a real session.
+- Before release test a long call on independent computers, audio quality and synchronization after pause, disconnect/rejoin, screen sharing, interrupted transfer recovery and private retrieval. Host commands travel over the data channel. The tracks are separate files and are not automatically aligned on an editing timeline. Review abuse limits and storage quotas before sharing links broadly.
+
+## Audio assets
+
+RNNoise runs locally at 48 kHz with a compressor on a separate audio path. Camera and microphone originals remain available. The original microphone uses browser echo cancellation. The optional enhanced track costs additional CPU and space. The worklet and WASM in `public/studio` come from `@sapphi-red/web-noise-suppressor` 0.4.2, files `dist/rnnoise/workletProcessor.js` and `dist/rnnoise.wasm`. Keep the asset versions and third-party notices in sync when upgrading.

@@ -15,5 +15,6 @@ export default defineConfig([
     "prefer-const": "warn",
     "react/no-unescaped-entities": "warn",
   } },
-  globalIgnores([".next/**", "node_modules/**", "videos/**", ".claude/**", "next-env.d.ts"]),
+  // Vendored worklet from @sapphi-red/web-noise-suppressor, copied without modification.
+  globalIgnores([".next/**", "node_modules/**", "videos/**", ".claude/**", "next-env.d.ts", "public/studio/processor.js"]),
 ]);

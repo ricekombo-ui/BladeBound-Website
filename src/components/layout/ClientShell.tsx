@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { ReactNode } from "react";
 import DualityLanding from "@/components/sections/DualityLanding";
 import ParticleField from "@/components/ui/ParticleField";
@@ -8,7 +9,8 @@ import FloatingPlatformBar from "@/components/ui/FloatingPlatformBar";
 import AmbientTheme from "@/components/ui/AmbientTheme";
 import SiteBackground from "@/components/ui/SiteBackground";
 
-export default function ClientShell({ children }: { children: ReactNode }) {
+export default function ClientShell({ children, navigation, footer }: { children: ReactNode; navigation: ReactNode; footer: ReactNode }) {
+  if (usePathname() === "/studio") return <>{children}</>;
   return (
     <>
       <a
@@ -22,7 +24,9 @@ export default function ClientShell({ children }: { children: ReactNode }) {
       <ParticleField />
       <DiceField />
       <AmbientTheme />
+      {navigation}
       {children}
+      {footer}
       <FloatingPlatformBar />
     </>
   );

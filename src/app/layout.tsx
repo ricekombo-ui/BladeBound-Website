@@ -36,10 +36,8 @@ export default function RootLayout({
   return (
     <html lang="en" data-scroll-behavior="smooth">
       <body className="min-h-screen flex flex-col">
-        <ClientShell>
-          <Navbar />
+        <ClientShell navigation={<Navbar />} footer={<Footer />}>
           <main id="main" className="flex-1 relative z-10">{children}</main>
-          <Footer />
         </ClientShell>
       </body>
     </html>
