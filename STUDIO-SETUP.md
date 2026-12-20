@@ -4,6 +4,19 @@ Solo recording at `/studio` already works with no setup. The steps below turn on
 
 Never paste these keys into a chat, an email or a file. They only go into Vercel.
 
+## Turn on studios (one time, about 3 minutes)
+
+Spotlight now opens on a home screen with your studios and episode projects. They live in three new tables in your Supabase database. This step creates them. It does not change or touch any existing table, and it's safe to run twice.
+
+1. Go to https://supabase.com/dashboard and open your BladeBound project. If it says **Paused**, click **Restore project** first and wait until it's ready.
+2. In the left menu, click **SQL Editor**, then **New query**.
+3. Open the file `supabase/migration_studio_spaces.sql` from the studio branch on GitHub: https://github.com/ricekombo-ui/BladeBound-Website/blob/codex/takewell-studio/supabase/migration_studio_spaces.sql. Click the **Copy raw file** button (two overlapping squares, top right of the file).
+4. Back in Supabase, click in the empty query box, press **Ctrl+V**, then click **Run** (bottom right).
+5. You should see **Success. No rows returned**. If you see red error text instead, take a screenshot and send it to Claude. Don't run anything else.
+6. Open the studio, sign in to AMC if asked, and you'll see **Your studios**. Click **New studio** to make "Sage Touched" (choose **Shared** so the team sees it, or **Private** for just you), then add one project per episode.
+
+Who sees what: **private** studios only you; **shared** studios every AMC member (anyone with an AMC profile). Signed-out visitors and guests see none of it. Only a studio's creator can rename it, change private/shared, delete it, or delete its episode projects.
+
 ## First test with a real guest (free)
 
 Guests' recordings travel **straight to your computer through the call** after each take. No online storage is needed, so there is no file size limit and Part B is not needed.

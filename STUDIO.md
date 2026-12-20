@@ -1,5 +1,10 @@
 # Spotlight on Bladebound
 
+**Studios and projects (new).** Signed-in AMC members land on a home screen: private and shared studios, one project per episode (status, recording date, script, edit notes), and a recordings list per project saying which computer holds each file. Record from a project: the project's script loads into the teleprompter and edits save back; every take, including guests' files sent to the host, is filed to the project. Media never leaves the computers; only the list (names, sizes, which computer) is in Supabase, guarded by row-level security (`supabase/migration_studio_spaces.sql`, proved by `node tests/studio-rls.mjs`). Recording without signing in is no longer possible; guests with an invite are unchanged, and the signed-out screen still opens local recordings. Pages: `/studio`, `/studio?space=<id>`, `/studio?project=<id>`.
+
+Browser tests for the studio need a build pointed at the fake backend: `NEXT_PUBLIC_SUPABASE_URL=http://supabase.test NEXT_PUBLIC_SUPABASE_ANON_KEY=test-anon npm run build`, then `node tests/spaces.mjs`, `node tests/studio.mjs`, `node tests/styles.mjs` (set `STUDIO_BASE`, and `STUDIO_BROWSER` for Opera GX). `node tests/transfer.mjs` and `node tests/studio-rls.mjs` need no server.
+
+
 Open **[the local studio](http://127.0.0.1:3471/studio)** in desktop Chrome, Edge or Opera GX. The unlisted path is `/studio`. It has no link on the public site. Anyone with that path can record solo on their own computer. Only a signed-in AMC member with a profile can create a room or review room uploads. A guest needs a valid invite and must agree to the host's recording controls.
 
 ## Try a take
