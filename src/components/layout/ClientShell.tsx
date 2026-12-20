@@ -10,7 +10,10 @@ import AmbientTheme from "@/components/ui/AmbientTheme";
 import SiteBackground from "@/components/ui/SiteBackground";
 
 export default function ClientShell({ children, navigation, footer }: { children: ReactNode; navigation: ReactNode; footer: ReactNode }) {
-  if (usePathname() === "/studio") return <>{children}</>;
+  const pathname = usePathname();
+  if (pathname === "/studio") return <>{children}</>;
+  // The dice intro is for public visitors; it hid the AMC sign-in form.
+  const internal = pathname.startsWith("/amc");
   return (
     <>
       <a
@@ -19,7 +22,7 @@ export default function ClientShell({ children, navigation, footer }: { children
       >
         Skip to content
       </a>
-      <DualityLanding />
+      {!internal && <DualityLanding />}
       <SiteBackground />
       <ParticleField />
       <DiceField />
