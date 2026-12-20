@@ -36,6 +36,10 @@ export async function voiceCopy(input: MediaStream) {
   }
 }
 
+// Takes saved during this page's room session. Only these are sent to the host
+// automatically; older recordings on the device are never sent without a click.
+export const roomTakes = new Set<string>();
+
 // Serialize device and host commands, including a stop received during recorder startup.
 export class Session {
   private queue = Promise.resolve();
@@ -70,6 +74,7 @@ export class Session {
   private async save(r: Recorder) {
     try {
       const take = await r.stop();
+      roomTakes.add(take.id);
       if (!take.complete) this.failed = true;
       if (this.ticket) localStorage.setItem("tw-ticket:" + take.id, this.ticket);
     } catch (error) {

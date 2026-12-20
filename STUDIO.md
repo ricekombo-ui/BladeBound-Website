@@ -12,6 +12,10 @@ Open **[the local studio](http://127.0.0.1:3471/studio)** in desktop Chrome, Edg
 
 Recordings live in IndexedDB for this exact browser profile and origin. For example, localhost and 127.0.0.1 have separate libraries. Clearing site data, private browsing or storage eviction can erase them. Interrupted recordings may be partial or unplayable. On disconnect check every computer and stop locally if necessary.
 
+## Guest files straight to the host
+
+After each take, guests' browsers send that take's files to the host through the call (LiveKit byte streams, topic `takewell.file`); nothing is stored online. Before each file the guest asks the host by RPC (`takewell.offset`) how many bytes it already holds and streams only the rest, so interrupted transfers resume. The host accepts only audio/video from participants in its room, up to 20 GB per file, checks free browser storage first, and marks the copy complete only when the byte count matches. Only takes recorded during the current room session are sent automatically; older files need a click on **Send to host**. Transfers count against the LiveKit plan's bandwidth. `node tests/transfer.mjs` checks resume and byte-for-byte integrity against an in-page stand-in for LiveKit.
+
 ## Styled voice copies and stems
 
 - Every person's tracks are separate files (microphone, camera, screen, optional enhanced voice). After uploads the host opens **Files → Room uploads → Refresh → Download all stems** to get each person's files, named by person, for separate tracks in DaVinci Resolve.

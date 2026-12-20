@@ -1,4 +1,6 @@
 import type { LocalTrack, RemoteParticipant, Track as LiveTrack } from "livekit-client";
+import type { LocalTake } from "./capture";
+import { receiveFiles, sendFile, type Incoming } from "./transfer";
 
 export type Peer = {
   id: string;
@@ -13,6 +15,9 @@ type Callbacks = {
   message: (id: string, host: boolean, data: string) => void;
   disconnected: () => void;
   error: (message: string) => void;
+  // Host only: guests' files arriving through the call.
+  incoming?: (item: Incoming | null, key: string) => void;
+  received?: (from: string) => void;
 };
 
 const topic = "takewell.studio";
@@ -43,6 +48,8 @@ export async function joinRoom(url: string, token: string, stream: MediaStream, 
     publishDefaults: { simulcast: false, videoEncoding: { maxBitrate: 1_200_000, maxFramerate: 24 } },
   });
   const local = room.localParticipant;
+  if (callbacks.incoming && callbacks.received)
+    receiveFiles(room, { progress: callbacks.incoming, received: callbacks.received });
   const camera: LocalTrack[] = [];
   const screen: LocalTrack[] = [];
   let peers = new Map<string, Peer>();
@@ -186,6 +193,10 @@ export async function joinRoom(url: string, token: string, stream: MediaStream, 
       await local.publishData(new TextEncoder().encode(data), { reliable: true, topic });
     },
     share,
+    sendTake(take: LocalTake, blob: Blob, progress: (fraction: number) => void, signal: AbortSignal) {
+      ensureOpen();
+      return sendFile(room, take, blob, progress, signal);
+    },
     setEnabled(kind: "audio" | "video", enabled: boolean) {
       if (closed) return;
       for (const track of camera) {

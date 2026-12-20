@@ -8,6 +8,10 @@ export type LocalTake = {
   complete: boolean;
   kind: "camera" | "screen" | "audio" | "enhanced" | "styled";
   style?: string;
+  // Received from a guest through the call: their take id, their name, chunks so far.
+  origin?: string;
+  from?: string;
+  parts?: number;
 };
 
 const active = new Set<string>();
@@ -137,6 +141,69 @@ export async function createTake(name: string, kind: LocalTake["kind"], mime: st
       db.close();
       if (take.bytes) await deleteTake(take.id).catch(() => {});
     },
+  };
+}
+
+async function findReceived(db: IDBDatabase, origin: string) {
+  const all = await transact<LocalTake[]>(db, "readonly", (store) => {
+    const request = store.getAll();
+    return () => request.result;
+  });
+  return all.find((t) => t.origin === origin);
+}
+
+// How much of a guest's take this browser already holds: "done", or a byte count.
+export async function receivedBytes(origin: string): Promise<"done" | number> {
+  const db = await openStore();
+  try {
+    const take = await findReceived(db, origin);
+    return take?.complete ? "done" : take?.bytes ?? 0;
+  } finally {
+    db.close();
+  }
+}
+
+// Append-only writer for a take arriving from a guest. Picks up a partial copy
+// so an interrupted transfer continues where it stopped.
+export async function receiveTake(meta: {
+  origin: string;
+  name: string;
+  from: string;
+  kind: LocalTake["kind"];
+  mime: string;
+  style?: string;
+}) {
+  const db = await openStore();
+  const existing = await findReceived(db, meta.origin).catch((error) => {
+    db.close();
+    throw error;
+  });
+  const take: LocalTake = existing ?? {
+    id: crypto.randomUUID(),
+    created: Date.now(),
+    bytes: 0,
+    complete: false,
+    parts: 0,
+    ...meta,
+  };
+  const put = (data: Blob | null, done: boolean) =>
+    transact(db, "readwrite", (takes, chunks) => {
+      if (data) {
+        chunks.put(data, [take.id, take.parts ?? 0]);
+        take.parts = (take.parts ?? 0) + 1;
+        take.bytes += data.size;
+      }
+      take.complete = done;
+      takes.put({ ...take });
+      return () => undefined;
+    }).catch((error) => {
+      throw new Error(diskMessage(error));
+    });
+  return {
+    take,
+    append: (data: Blob) => put(data, false),
+    finish: () => put(null, true),
+    close: () => db.close(),
   };
 }
 

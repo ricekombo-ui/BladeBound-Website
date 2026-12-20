@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { Session, voiceCopy, type Phase, type Command } from "@/lib/studio/recording";
 import { joinRoom, type Peer } from "@/lib/studio/room";
+import type { Incoming } from "@/lib/studio/transfer";
 import { Prompter, MediaBin } from "./Tools";
 import Files from "./Files";
 
@@ -142,6 +143,11 @@ export default function Studio() {
   const [selected, focus] = useState("me");
   const [free, space] = useState("");
   const [consent, agree] = useState(false);
+  const [arriving, arrive] = useState<Record<string, Incoming>>({});
+  const [arrived, count] = useState(0);
+  const [connected, link2] = useState(false);
+  const [sending, transferring] = useState(false);
+  const receiving = Object.keys(arriving).length > 0;
   const session = useRef<Session | null>(null);
   const call = useRef<Room | null>(null);
   const shareRef = useRef<MediaStream | null>(null);
@@ -193,14 +199,14 @@ export default function Studio() {
     };
   }, []);
   useEffect(() => {
-    if (!recording) return;
+    if (!recording && !sending && !receiving) return;
     const protect = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = true;
     };
     window.addEventListener("beforeunload", protect);
     return () => window.removeEventListener("beforeunload", protect);
-  }, [recording]);
+  }, [recording, sending, receiving]);
   function status(value: Phase) {
     change(value);
     if (value === "Saved" || value === "Interrupted") open("Files");
@@ -267,7 +273,23 @@ export default function Studio() {
         call.current = await joinRoom(data.url, data.token, source, {
           peers: update,
           error: warn,
+          ...(guest
+            ? {}
+            : {
+                incoming: (item: Incoming | null, key: string) =>
+                  arrive((old) => {
+                    const next = { ...old };
+                    if (item) next[key] = item;
+                    else delete next[key];
+                    return next;
+                  }),
+                received: (from: string) => {
+                  count((c) => c + 1);
+                  warn(`Received a file from ${from}. It is in Files.`);
+                },
+              }),
           disconnected: () => {
+            link2(false);
             disconnect(true);
             invite("");
             update([]);
@@ -284,6 +306,7 @@ export default function Studio() {
           },
         });
         if (data.invite) invite(location.origin + "/studio#invite=" + data.invite);
+        link2(true);
       }
       authorize(data.storage || "");
       session.current = current;
@@ -377,6 +400,12 @@ export default function Studio() {
       !confirm("Stop your local capture and leave? Other devices may still be recording.")
     )
       return;
+    if (
+      !recording &&
+      (sending || receiving) &&
+      !confirm("Files are still being sent. Leave anyway? Sending can resume when you rejoin.")
+    )
+      return;
     if (recording && !guest) await call.current?.send("stop:0").catch(() => {});
     await session.current?.close();
     call.current?.leave();
@@ -389,6 +418,14 @@ export default function Studio() {
       maxBytes={access?.maxBytes || 50000000}
       busy={recording}
       notify={warn}
+      send={
+        guest && connected
+          ? (take, blob, progress, signal) => call.current!.sendTake(take, blob, progress, signal)
+          : undefined
+      }
+      incoming={Object.values(arriving)}
+      refresh={arrived}
+      transferring={transferring}
     />
   );
   return (

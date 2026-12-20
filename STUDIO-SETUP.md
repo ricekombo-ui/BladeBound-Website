@@ -6,16 +6,18 @@ Never paste these keys into a chat, an email or a file. They only go into Vercel
 
 ## First test with a real guest (free)
 
-To invite someone, record, and then download their uploaded file, do these in order. Everything stays free because test takes are kept short.
+Guests' recordings travel **straight to your computer through the call** after each take. No online storage is needed, so there is no file size limit and Part B is not needed.
 
-1. **Part A** below (group calls).
-2. **Part B, free test version:** skip B1 (no upgrade). In B2 set the bucket's **Restrict file upload size** to `50` MB. In B3 set `STUDIO_MAX_FILE_MB` to `50`. On the free plan a 50 MB file is about 2–3 minutes of camera video, or about 50 minutes of microphone-only audio, so keep test takes short or use microphone only.
+1. **Restore the database.** https://supabase.com/dashboard → your BladeBound project → if it says **Paused**, click **Restore project**. (AMC sign-in fails with "Failed to fetch" while it is paused.)
+2. **Part A** below (group calls).
 3. **Let your guest open the preview.** Previews are locked behind a Vercel login, which your guest doesn't have. In Vercel open **blade-bound-website** → **Settings** → **Deployment Protection** → switch **Vercel Authentication** off → **Save**. This only affects preview copies. The live site is already public, and the studio still needs your invite link. Switch it back on after testing.
 4. **Redeploy** (Vercel → **Deployments** → newest `codex/takewell-studio` → three dots → **Redeploy**). Open that deployment's address and add `/studio` to the end. Sign in to AMC at `/amc/login` on that **same address** first, then go back to `/studio` and refresh.
 5. Click **Start a room**, then **Invite**. That copies the guest link. Send it privately (Discord DM is fine). It works for eight hours, only while you are in the room.
 6. When everyone is in, click **Record**, talk for a minute, then **Stop**.
-7. Each person opens **Files** and clicks **Upload** on their recordings, keeping Files open until it says "Uploaded · size verified".
-8. You open **Files** → **Room uploads** → **Refresh** → **Download all stems**. Each file is named after its person and track (mic, camera, screen).
+7. **Stay in the room.** Each guest's Files panel opens and starts **sending to host** by itself, one file at a time. Your Files panel shows **Arriving from guests** with a progress bar per file. An hour of camera video can take 10–30 minutes depending on the guest's internet upload speed. If anyone drops, they rejoin with the same link and click **Resume sending to host**; it continues where it stopped.
+8. When the arrivals are done, the files are in your **On this device** list as "Camera · from Alex", "Microphone · from Alex" and so on. Click **Download all** to save every stem, each named by person and track, ready for separate tracks in DaVinci Resolve.
+
+Good to know: transfers use LiveKit's free monthly data allowance (about 50 GB including the calls themselves), which is roughly 4–6 hour-long sessions with a few guests. Guests keep their own copy too, so nothing is lost if a transfer fails.
 
 Tell Claude when steps 1–4 are done, and Claude will check everything before you bring in a guest.
 
@@ -67,7 +69,7 @@ $b = New-Object byte[] 48; [System.Security.Cryptography.RNGCryptoServiceProvide
 5. Click **Deployments**, find the newest one for branch `codex/takewell-studio`, click the three dots → **Redeploy** → **Redeploy**.
 6. Tell Claude "Part A is done". Claude then runs the hosted tests.
 
-## Part B: cloud uploads (optional, costs money for real use)
+## Part B: cloud uploads (optional, not needed now that files go straight to you)
 
 Without Part B, everyone records on their own computer, clicks **Download** in Files after the take, and sends you the files (for example via Google Drive). That works today.
 

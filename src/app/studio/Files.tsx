@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { decodeJwt } from "jose";
-import { Check, CloudUpload, Download, FileAudio, HardDrive, Pause, Play, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import { Check, CloudUpload, Download, FileAudio, HardDrive, Pause, Play, RefreshCw, Send, Sparkles, Trash2 } from "lucide-react";
 import { deleteTake, listTakes, readTake, type LocalTake } from "@/lib/studio/capture";
 import { filename, library, uploadTake, type RemoteFile } from "@/lib/studio/upload";
 import { supportsStyling } from "@/lib/studio/styles";
+import { roomTakes } from "@/lib/studio/recording";
+import type { Incoming } from "@/lib/studio/transfer";
 import StylePanel from "./StylePanel";
 import css from "./Files.module.css";
 
@@ -15,6 +17,20 @@ type Props = {
   maxBytes: number;
   busy: boolean;
   notify: (s: string) => void;
+  // Guest in a live room: send a take to the host through the call.
+  send?: (take: LocalTake, blob: Blob, progress: (f: number) => void, signal: AbortSignal) => Promise<void>;
+  incoming?: Incoming[];
+  refresh?: number;
+  transferring?: (active: boolean) => void;
+};
+type SendState = { percent: number | null; error?: string };
+const sentKey = (id: string) => "tw-sent:" + id;
+const wasSent = (id: string) => {
+  try {
+    return localStorage.getItem(sentKey(id)) === "done";
+  } catch {
+    return false;
+  }
 };
 type Entry = { take: LocalTake; original: string; status: string | null };
 const labels = {
@@ -24,7 +40,8 @@ const labels = {
   enhanced: "Enhanced voice",
   styled: "Styled voice",
 };
-const label = (take: LocalTake) => labels[take.kind] + (take.style ? " · " + take.style : "");
+const label = (take: LocalTake) =>
+  labels[take.kind] + (take.style ? " · " + take.style : "") + (take.from ? " · from " + take.from : "");
 
 function save(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
@@ -60,7 +77,15 @@ function LocalFile({
   notify,
   removed,
   added,
-}: Entry & Omit<Props, "host"> & { removed: () => void; added: (take: LocalTake) => void }) {
+  sendState,
+  onSend,
+}: Entry &
+  Pick<Props, "ticket" | "busy" | "maxBytes" | "notify"> & {
+    removed: () => void;
+    added: (take: LocalTake) => void;
+    sendState?: SendState;
+    onSend?: () => void;
+  }) {
   const [styling, setStyling] = useState(false);
   const styleable =
     take.complete && take.kind !== "styled" && take.mime.includes("webm") && supportsStyling();
@@ -76,7 +101,10 @@ function LocalFile({
   const owner = claims(original);
   const different =
     ticket && ticket !== original && (!owner?.room || claims(ticket)?.room !== owner.room);
-  const blocked = take.kind === "styled"
+  const delivered = sendState?.percent === 100 || wasSent(take.id);
+  const blocked = take.from
+    ? "Received from a guest. Download it to keep a copy."
+    : take.kind === "styled"
     ? "Styled copy. Download it, or style the original again."
     : !take.complete
     ? "Interrupted take. Download what was saved."
@@ -237,6 +265,25 @@ function LocalFile({
           {!ticket && owner?.room ? " to original room " + String(owner.room).slice(0, 6) : ""}
         </button>
       )}
+      {onSend && !take.from && take.complete && (
+        delivered ? (
+          <strong className={css.done}>
+            <Check size={16} />
+            Sent to host
+          </strong>
+        ) : sendState?.percent != null ? (
+          <div className={css.line}>
+            <progress max="100" value={sendState.percent} aria-label="Sending to host" />
+            {sendState.percent}% to host
+          </div>
+        ) : (
+          <button className={css.send} onClick={onSend} disabled={busy}>
+            <Send size={15} />
+            {sendState?.error ? "Resume sending to host" : "Send to host"}
+          </button>
+        )
+      )}
+      {sendState?.error && <p role="alert">{sendState.error}</p>}
       {error && <p role="alert">{error}</p>}
       {styling && (
         <StylePanel
@@ -350,7 +397,73 @@ function SavedRooms({ entries }: { entries: Entry[] }) {
   );
 }
 
-export default function Files({ ticket, host, maxBytes, busy, notify }: Props) {
+export default function Files({
+  ticket,
+  host,
+  maxBytes,
+  busy,
+  notify,
+  send,
+  incoming,
+  refresh,
+  transferring,
+}: Props) {
+  const [sends, setSends] = useState<Record<string, SendState>>({});
+  const job = useRef<AbortController | null>(null);
+  const queue = useRef<string[]>([]);
+  const auto = useRef(false);
+  const latest = useRef(send);
+  latest.current = send;
+  const report = useRef(transferring);
+  report.current = transferring;
+
+  // One file at a time, so a guest's upload doesn't swamp the live call.
+  async function pump(takes: LocalTake[]) {
+    if (job.current) {
+      queue.current.push(...takes.map((t) => t.id).filter((id) => !queue.current.includes(id)));
+      return;
+    }
+    const task = new AbortController();
+    job.current = task;
+    report.current?.(true);
+    const pending = [...takes];
+    try {
+      while (pending.length && !task.signal.aborted) {
+        const take = pending.shift()!;
+        const go = latest.current;
+        if (!go) break;
+        setSends((old) => ({ ...old, [take.id]: { percent: 0 } }));
+        try {
+          const blob = await readTake(take.id);
+          await go(take, blob, (f) => {
+            const percent = Math.floor(f * 100);
+            setSends((old) =>
+              old[take.id]?.percent === percent ? old : { ...old, [take.id]: { percent } },
+            );
+          }, task.signal);
+          localStorage.setItem(sentKey(take.id), "done");
+          setSends((old) => ({ ...old, [take.id]: { percent: 100 } }));
+        } catch (err) {
+          setSends((old) => ({
+            ...old,
+            [take.id]: { percent: null, error: task.signal.aborted ? "Paused." : message(err) },
+          }));
+        }
+        if (!pending.length && queue.current.length) {
+          const ids = queue.current.splice(0);
+          const all = await listTakes().catch(() => []);
+          pending.push(...all.filter((t) => ids.includes(t.id)));
+        }
+      }
+    } finally {
+      if (job.current === task) job.current = null;
+      report.current?.(false);
+    }
+  }
+  useEffect(() => {
+    if (busy) job.current?.abort();
+  }, [busy]);
+  useEffect(() => () => job.current?.abort(), []);
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [error, setError] = useState("");
   const [picked, pick] = useState<File | null>(null);
@@ -392,10 +505,47 @@ export default function Files({ ticket, host, maxBytes, busy, notify }: Props) {
     return () => {
       current = false;
     };
-  }, [busy, ticket]);
+  }, [busy, ticket, refresh]);
+
+  // After a take, guests send that take's files to the host without being asked.
+  useEffect(() => {
+    if (!send || busy || !entries || auto.current) return;
+    const fresh = entries
+      .map((e) => e.take)
+      .filter((t) => roomTakes.has(t.id) && t.complete && !t.from && !wasSent(t.id))
+      .reverse();
+    if (!fresh.length) return;
+    auto.current = true;
+    notify("Sending your recordings to the host. Keep this page open until each says Sent.");
+    void pump(fresh).finally(() => {
+      auto.current = false;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entries, send, busy]);
 
   return (
     <div className={css.files}>
+      {!!incoming?.length && (
+        <section>
+          <strong>
+            <Send size={16} />
+            Arriving from guests
+          </strong>
+          <p>Keep this page open until each file finishes.</p>
+          {incoming.map((item) => (
+            <div key={item.key} className={css.row}>
+              <div className={css.line}>
+                <strong>
+                  {labels[item.kind as LocalTake["kind"]] ?? "File"} · from {item.from}
+                </strong>
+                <span>{item.percent}%</span>
+              </div>
+              <progress max="100" value={item.percent} aria-label={"Receiving from " + item.from} />
+              {item.error && <p role="alert">{item.error}</p>}
+            </div>
+          ))}
+        </section>
+      )}
       {host && ticket && <Library key={ticket} ticket={ticket} />}
       {host && !ticket && entries && <SavedRooms entries={entries} />}
       <section>
@@ -429,6 +579,8 @@ export default function Files({ ticket, host, maxBytes, busy, notify }: Props) {
               notify={notify}
               removed={() => setEntries((old) => old?.filter((e) => e.take.id !== entry.take.id) ?? [])}
               added={added}
+              sendState={sends[entry.take.id]}
+              onSend={send ? () => void pump([entry.take]) : undefined}
             />
           ))}
         </div>
