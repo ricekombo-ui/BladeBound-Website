@@ -32,7 +32,7 @@ import { fakeSupabase, signIn, users } from "./fake-supabase.mjs";
     }
 
     // Daniel: create a private studio and an episode with script and notes.
-    const { page: daniel, fake } = await open(users.daniel);
+    let { page: daniel, fake } = await open(users.daniel);
     await daniel.goto(base + "/studio");
     await text(daniel, "Your studios");
     await text(daniel, "Nothing unfiled on this computer.");
@@ -62,6 +62,43 @@ import { fakeSupabase, signIn, users } from "./fake-supabase.mjs";
     assert.equal(await daniel.getByLabel("Script").inputValue(), "Hello there.");
     await text(daniel, "No recordings yet.");
 
+    // Out-of-order saves: an older slow save that fails must not overwrite a newer one.
+    {
+      let first = true;
+      fake.beforePatch = async (route) => {
+        if (!first) return false;
+        first = false;
+        await new Promise((r) => setTimeout(r, 2500));
+        await route.fulfill({ status: 500, contentType: "application/json", body: '{"message":"boom"}' });
+        return true;
+      };
+      await daniel.getByLabel("Script").fill("Version one.");
+      await daniel.waitForTimeout(1000);
+      await daniel.getByLabel("Script").fill("Version two.");
+      await daniel.waitForTimeout(4000);
+      await daniel.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+      await daniel.waitForTimeout(1200);
+      fake.beforePatch = null;
+      assert.equal(fake.db.studio_projects[0].script, "Version two.", "newest script wins");
+    }
+    // An edit that couldn't be sent before the page went away is restored next time.
+    {
+      await daniel.getByLabel("Edit notes").fill("Written just before closing.");
+      fake.offline = true;
+      await daniel.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+      await daniel.waitForTimeout(300);
+      const again = await daniel.context().newPage();
+      await daniel.close({ runBeforeUnload: false });
+      fake.offline = false;
+      await again.goto(base + "/studio?project=" + projectId);
+      await again.getByRole("heading", { name: "Episode 12" }).waitFor();
+      assert.equal(await again.getByLabel("Edit notes").inputValue(), "Written just before closing.");
+      for (let i = 0; i < 30 && fake.db.studio_projects[0].notes !== "Written just before closing."; i++)
+        await again.waitForTimeout(100);
+      assert.equal(fake.db.studio_projects[0].notes, "Written just before closing.", "restored edit saved");
+      daniel = again;
+    }
+
     // Adam can't open Daniel's private studio or its episode.
     const { page: adam } = await open(users.adam, { db: fake.db });
     for (const q of [`?space=${spaceId}`, `?project=${projectId}`]) {
@@ -80,7 +117,7 @@ import { fakeSupabase, signIn, users } from "./fake-supabase.mjs";
     await adam.goto(base + "/studio");
     await adam.getByRole("link", { name: /Sage Touched/ }).click();
     await adam.getByRole("link", { name: /Episode 12/ }).click();
-    assert.equal(await adam.getByLabel("Script").inputValue(), "Hello there.");
+    assert.equal(await adam.getByLabel("Script").inputValue(), "Version two.");
     assert.equal(await adam.getByRole("button", { name: "Delete project" }).count(), 0);
 
     // A take held on another computer is listed with where it lives.

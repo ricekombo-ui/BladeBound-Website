@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Circle } from "lucide-react";
 import {
   deleteProject,
+  flushPending,
   getProject,
   listRecordings,
   updateProject,
@@ -21,30 +22,64 @@ import css from "./Spaces.module.css";
 type Editable = Pick<Project, "title" | "record_date" | "status" | "script" | "notes">;
 const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
-// Debounced autosave of project fields; flushed when the tab is hidden or closed.
+const backupKey = (id: string) => "tw-autosave:" + id;
+
+// An edit that couldn't be sent before the page went away, if it's newer than the
+// project as stored. Removes stale backups.
+export function takeBackup(project: Project): Partial<Editable> | null {
+  try {
+    const raw = localStorage.getItem(backupKey(project.id));
+    if (!raw) return null;
+    const { patch, at } = JSON.parse(raw) as { patch: Partial<Editable>; at: number };
+    if (at > Date.parse(project.updated_at) && patch && Object.keys(patch).length) return patch;
+    localStorage.removeItem(backupKey(project.id));
+  } catch {}
+  return null;
+}
+
+// Debounced autosave of project fields. Saves go one at a time, so an older slow
+// save can never land after a newer one. Whatever hasn't been confirmed is copied
+// to localStorage when the page is hidden or closed (a network request may not
+// survive the close) and replayed by takeBackup() on the next visit.
 export function useAutosave(id: string | undefined, delay = 800) {
   const pending = useRef<Partial<Editable>>({});
+  const sending = useRef<Partial<Editable>>({});
+  const chain = useRef<Promise<void>>(Promise.resolve());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [state, setState] = useState<"" | "Saving…" | "Saved" | "Not saved. Check your connection.">("");
-  const flush = useCallback(async () => {
+  const send = useCallback(async () => {
     if (!id || !Object.keys(pending.current).length) return;
     const patch = pending.current;
     pending.current = {};
+    sending.current = patch;
     setState("Saving…");
     try {
       await updateProject(id, patch);
-      setState("Saved");
+      sending.current = {};
+      if (!Object.keys(pending.current).length) {
+        localStorage.removeItem(backupKey(id));
+        setState("Saved");
+      }
     } catch {
+      sending.current = {};
+      // Newer edits typed meanwhile win over the failed ones.
       pending.current = { ...patch, ...pending.current };
       setState("Not saved. Check your connection.");
     }
   }, [id]);
-  const latest = useRef(flush);
+  const flush = useCallback(() => (chain.current = chain.current.then(send, send)), [send]);
+  const latest = useRef({ flush, id });
   useEffect(() => {
-    latest.current = flush;
-  }, [flush]);
+    latest.current = { flush, id };
+  }, [flush, id]);
   useEffect(() => {
-    const out = () => void latest.current();
+    const out = () => {
+      const { id, flush } = latest.current;
+      const unsaved = { ...sending.current, ...pending.current };
+      if (id && Object.keys(unsaved).length)
+        localStorage.setItem(backupKey(id), JSON.stringify({ patch: unsaved, at: Date.now() }));
+      void flush();
+    };
     window.addEventListener("pagehide", out);
     document.addEventListener("visibilitychange", out);
     return () => {
@@ -58,7 +93,7 @@ export function useAutosave(id: string | undefined, delay = 800) {
       pending.current = { ...pending.current, ...patch };
       setState("Saving…");
       if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => void latest.current(), delay);
+      timer.current = setTimeout(() => void latest.current.flush(), delay);
     },
     [delay],
   );
@@ -85,6 +120,8 @@ export default function ProjectView({
     (async () => {
       try {
         const { project, space } = await getProject(id);
+        // Retry filings queued while the database was unreachable (e.g. during the take).
+        await flushPending().catch(() => {});
         const [rows, takes] = await Promise.all([listRecordings(id), listTakes().catch(() => [])]);
         setProject(project);
         setSpace(space);
@@ -100,6 +137,17 @@ export default function ProjectView({
     setProject((p) => (p ? { ...p, ...patch } : p));
     save(patch);
   }
+  // Replay an edit left unsent when the page last closed.
+  const projectId = project?.id;
+  useEffect(() => {
+    if (!project) return;
+    const restored = takeBackup(project);
+    if (!restored) return;
+    setProject((p) => (p ? { ...p, ...restored } : p));
+    save(restored);
+    // Only once per loaded project.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId]);
   async function remove() {
     if (!project || !confirm(`Delete the project "${project.title}"? Recordings stay on each computer.`)) return;
     try {

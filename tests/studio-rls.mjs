@@ -83,6 +83,14 @@ import { readFileSync } from "node:fs";
   await assert.rejects(as(A, `insert into studio_spaces (name, visibility, owner_id) values ('', 'private', '${PA}')`));
   await assert.rejects(as(A, `insert into studio_spaces (name, visibility, owner_id) values ('x', 'public', '${PA}')`));
   await assert.rejects(as(A, `insert into studio_projects (space_id, title, status) values ('${S}', 'x', 'done')`));
+  // A project can't be moved to another studio (that would be a delete by a non-owner).
+  const BP = (await as(B, `insert into studio_spaces (name, visibility, owner_id) values ('Adam private', 'private', '${PB}') returning id`)).rows[0].id;
+  await assert.rejects(as(B, `update studio_projects set space_id = '${BP}' where id = '${SP}'`));
+  await assert.rejects(as(A, `update studio_projects set space_id = '${P}' where id = '${SP}'`));
+  await assert.rejects(as(A, `update studio_spaces set owner_id = '${PB}' where id = '${S}'`));
+  // Removing a member who owns studios must not wipe the team's work.
+  await assert.rejects(db.query(`delete from public.profiles where id = '${PA}'`));
+  assert.equal(await count(B, `select count(*) n from studio_projects where id = '${SP}'`), 1);
   // Owner can delete; children cascade.
   assert.equal((await as(A, `delete from studio_spaces where id = '${P}'`)).affectedRows, 1);
   assert.equal(await count(A, `select count(*) n from studio_projects where id = '${PP}'`), 0);

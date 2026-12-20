@@ -18,7 +18,9 @@ create table if not exists public.studio_spaces (
   id          uuid primary key default gen_random_uuid(),
   name        text not null check (char_length(btrim(name)) between 1 and 80),
   visibility  text not null default 'private' check (visibility in ('private', 'shared')),
-  owner_id    uuid not null references public.profiles(id) on delete cascade,
+  -- restrict: removing a member who owns studios must not wipe the team's episodes;
+  -- hand the studio over (or delete it) first.
+  owner_id    uuid not null references public.profiles(id) on delete restrict,
   created_at  timestamptz not null default now()
 );
 
@@ -33,6 +35,15 @@ create table if not exists public.studio_projects (
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
+do $$
+begin
+  if exists (select 1 from pg_constraint where conname = 'studio_spaces_owner_id_fkey' and confdeltype = 'c') then
+    alter table public.studio_spaces drop constraint studio_spaces_owner_id_fkey;
+    alter table public.studio_spaces add constraint studio_spaces_owner_id_fkey
+      foreign key (owner_id) references public.profiles(id) on delete restrict;
+  end if;
+end $$;
+
 create index if not exists studio_projects_space_idx on public.studio_projects (space_id);
 
 create table if not exists public.studio_recordings (
@@ -108,8 +119,13 @@ alter table public.studio_projects enable row level security;
 alter table public.studio_recordings enable row level security;
 
 revoke all on public.studio_spaces, public.studio_projects, public.studio_recordings from anon;
-grant select, insert, update, delete
+revoke update on public.studio_spaces, public.studio_projects, public.studio_recordings from authenticated;
+grant select, insert, delete
   on public.studio_spaces, public.studio_projects, public.studio_recordings to authenticated;
+-- Column-level updates: a studio can't change owner, and a project can't be moved
+-- to another studio (which would act as a delete by a non-owner).
+grant update (name, visibility) on public.studio_spaces to authenticated;
+grant update (title, record_date, status, script, notes) on public.studio_projects to authenticated;
 
 drop policy if exists studio_spaces_read on public.studio_spaces;
 create policy studio_spaces_read on public.studio_spaces for select to authenticated

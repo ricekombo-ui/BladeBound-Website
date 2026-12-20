@@ -160,6 +160,8 @@ export async function fakeSupabase(context, { as, db, missingDb = false } = {}) 
     }
     const hits = filter(table(name).filter(visible[name]), params);
     if (method === "PATCH") {
+      // Tests can delay or fail a PATCH: return true from beforePatch if it handled the route.
+      if (state.beforePatch && (await state.beforePatch(route, req))) return;
       const patch = req.postDataJSON();
       for (const r of hits.filter(mayUpdate[name])) Object.assign(r, patch, name === "studio_projects" ? { updated_at: now() } : {});
       return json(204);

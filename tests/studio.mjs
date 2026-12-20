@@ -166,8 +166,9 @@ const seed = () => ({
       assert.equal(fake.db.studio_recordings.length, 0);
       assert.ok((await p.evaluate(() => JSON.parse(localStorage.getItem("tw-catalog-queue") || "[]"))).length > 0);
       fake.offline = false;
-      await p.goto(base + "/studio");
-      await p.getByText("Your studios").waitFor();
+      // Leaving the room lands on the project page, which retries queued filings.
+      await p.goto(base + "/studio?project=" + P);
+      await p.getByRole("heading", { name: "Episode 12" }).waitFor();
       // A take without screen share has 3 files: microphone, camera, enhanced voice.
       for (let i = 0; i < 30 && fake.db.studio_recordings.length < 3; i++) await p.waitForTimeout(100);
       assert.equal(fake.db.studio_recordings.length, 3, "queued takes filed after reconnecting");
