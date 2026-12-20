@@ -43,7 +43,7 @@ import { RoomServiceClient, AccessToken } from "livekit-server-sdk";
         });
         return r.fulfill({ json: { token: await token.toJwt(), url, room, invite: i ? "" : "sample" } });
       });
-      await p.goto("http://localhost:3471/studio");
+      await p.goto(`${process.env.STUDIO_BASE || "http://localhost:3471"}/studio`);
       await p.getByPlaceholder("Enter your name").fill("User " + i);
       if (i > 1) await p.getByLabel("Microphone only").check();
       if (i) await p.getByLabel(/I agree/).check();

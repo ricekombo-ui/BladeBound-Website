@@ -1,0 +1,32 @@
+# Takewell (Spotlight studio) progress log
+
+Update this file at every milestone and whenever plan usage nears its limit. It is the resume point for any chat.
+
+## Sources
+- Handoff: `C:\Users\RiceK\OneDrive\Documents\ChatGPT\Riverside Recording Platform\CLAUDE-HANDOFF.md`
+- Studio guide: `STUDIO.md` (this worktree)
+- Site context: `C:\Users\RiceK\bladeboundsaga\HANDOFF.md`
+- Worktree: `C:\Users\RiceK\.codex\worktrees\takewell-studio`, branch `codex/takewell-studio`
+- Never touch `C:\Users\RiceK\bladeboundsaga` (uncommitted redesign work there).
+
+## State at 2026-12-19 (Claude takeover)
+- Branch is 1 commit (d891e5de) ahead of origin/main 4954e3c5, clean, not pushed, no hosted deploy.
+
+## Remaining work, in order
+1. [x] Re-verify locally: `npm.cmd ci`, `npm.cmd run lint`, `npm.cmd run build`, start on 127.0.0.1:3471, `node tests/studio.mjs`.
+2. [x] Security review of `/studio` and `src/app/api/studio/route.ts`: host check on the server, invite signing and expiry, seat cap, rate limiting, upload path scoping, no service-role key reachable by clients.
+3. [x] Fix gaps found; keep studio out of nav and sitemap, noindex.
+4. [ ] Push branch to get a Vercel preview on `blade-bound-website` (NOT main).
+5. [ ] Daniel's setup (give click-by-click steps):
+   - LiveKit Cloud project: `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`.
+   - `STUDIO_SIGNING_SECRET` (random, 32+ chars).
+   - Private Supabase bucket `studio-originals`; decide storage plan (free tier 50 MB per file is too small for real video), `STUDIO_MAX_FILE_MB`, `STUDIO_UPLOADS=enabled`, `SUPABASE_SERVICE_ROLE_KEY` server-side.
+   - Owner for retention and cleanup of cloud files.
+6. [ ] Hosted preview tests: AMC host vs nonmember vs expired invite, real upload and host download, multi-computer call, disconnect and rejoin, long take and sync.
+7. [ ] Merge to main only with Daniel's OK.
+
+## Log
+- 2026-12-19: Claude took over from Codex. Previous session context was full; continuing in a fresh session.
+- 2026-12-19: Step 1 done. `npm ci` hit a file lock from the old Codex server still running on 3471 (PID not stopped, not ours), so used `npm install` (lockfile unchanged). Lint 0 errors / 34 warnings, build OK, `tests/studio.mjs` PASS against a fresh server on 3472 (tests now take `STUDIO_BASE`). `tests/room.mjs` not rerun: the only LiveKit binary found was an unverified download in a Codex temp folder; the hosted multi-computer test replaces it.
+- 2026-12-19: Steps 2-3 done. Review found host check sound (profiles cannot be self-inserted), signed tokens purpose-scoped (invite 8h, files 24h), host commands only trusted from server-assigned `host` identity, seat cap enforced by LiveKit `maxParticipants`, upload paths server-built with `upsert:false`, service key server-only. Fixed: (a) uploads now refused unless the bucket is private AND has a file size limit <= STUDIO_MAX_FILE_MB AND allowed MIME types limited to audio/video webm/mp4; (b) max 120 files per room (guests could rejoin for unlimited tickets); (c) `X-Robots-Tag` + `Referrer-Policy` headers on /studio and /api/studio. No app-level rate limiter: serverless memory makes it ineffective and every costly path needs a signed token; optional Vercel Firewall rule suggested instead.
+- Follow-ups (not studio): `npm audit` shows criticals already on main (Next.js 16.2.2 DoS, sharp, ws, postcss); upgrade Next on main separately. Site handoff says it is unverified whether `migration_amc_access.sql` ran on the live DB; the studio host check relies on the same `profiles` table.

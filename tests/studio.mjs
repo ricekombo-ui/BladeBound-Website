@@ -15,7 +15,7 @@ import assert from "node:assert/strict";
     p.on("pageerror", (e) => console.error("pageerror", e.message));
 
     p.on("dialog", (d) => d.accept());
-    const base = "http://127.0.0.1:3471";
+    const base = process.env.STUDIO_BASE || "http://127.0.0.1:3471";
     for (const body of [
       { action: "join", name: "Unauthorized" },
       { action: "upload", ticket: "invalid" },

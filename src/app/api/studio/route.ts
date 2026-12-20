@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 
 const bucket = "studio-originals";
+// Six people, each with camera, mic, enhanced voice and screen, over several takes.
+const maxFiles = 120;
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const reply = (body: object, status = 200) =>
   NextResponse.json(body, {
@@ -132,7 +134,17 @@ export async function POST(req: NextRequest) {
       return failure("Upload access unavailable or expired. Download your local copy.", 403);
     const storage = createServiceClient().storage;
     const { data: config } = await storage.getBucket(bucket);
-    if (!config || config.public) return failure("Private recording storage needs configuration.", 503);
+    // Fail closed: Storage, not the size the browser reports, must enforce the byte
+    // limit and file types, so a ticket holder cannot upload anything larger.
+    const limit = Number(config?.file_size_limit);
+    if (
+      !config ||
+      config.public ||
+      !(limit > 0 && limit <= maxBytes) ||
+      !config.allowed_mime_types?.length ||
+      !config.allowed_mime_types.every((type) => /^(audio|video)\/(webm|mp4)$/.test(type))
+    )
+      return failure("Private recording storage needs configuration.", 503);
     const files = storage.from(bucket);
     if (action === "library") {
       if (owner.sub !== "host" || !(await isHost())) return failure("Host only.", 403);
@@ -163,6 +175,11 @@ export async function POST(req: NextRequest) {
       return reply({ verified: true });
     }
     if (action !== "upload") return failure("Unknown action.");
+    // Anyone holding an invite can rejoin for a fresh ticket, so bound each room's total.
+    const { data: existing, error: listError } = await files.list(owner.room, { limit: maxFiles + 1 });
+    if (listError) throw listError;
+    if ((existing || []).filter((item) => item.id).length >= maxFiles)
+      return failure("This room reached its upload limit. Download your local copy.", 409);
     const { data, error } = await files.createSignedUploadUrl(path, { upsert: false });
     if (error) throw error;
     return reply({
