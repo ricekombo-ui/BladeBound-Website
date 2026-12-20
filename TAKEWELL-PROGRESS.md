@@ -43,3 +43,27 @@ Update this file at every milestone and whenever plan usage nears its limit. It 
 - 2026-12-19: Part A done with Daniel in Chrome. LiveKit Cloud project `takewell` (free Build, US, agent observability off), key `bladebound-vercel`. Vercel blade-bound-website env: LIVEKIT_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET (Production+Preview, saved as plain "Config" type, flagged Needs Attention; consider re-adding as Secret), STUDIO_SIGNING_SECRET (Secret, Production+Preview). Note: SUPABASE_SERVICE_ROLE_KEY is NOT set in Vercel at all (the daily check-in page needs it on main; separate issue). Supabase restored by Daniel.
 - 2026-12-19: The "sent to the BladeBound page" problem was the DualityLanding dice intro covering /amc/login on first visit. ClientShell now skips it on /amc paths (also affects production AMC once merged).
 - 2026-12-19: Built studio spaces (spec docs/superpowers/specs/2026-12-19-spotlight-studio-spaces-design.md, plan docs/superpowers/plans/2026-12-19-spotlight-studio-spaces.md): migration + RLS test, catalog/device data layer, fake Supabase, home/studio/project views, record-into-project with script autosave and filing. All tests pass in Chrome and Opera GX. NEXT STEP: Daniel runs supabase/migration_studio_spaces.sql in the Supabase SQL editor (STUDIO-SETUP.md "Turn on studios"), then check the preview home screen.
+- 2026-12-19: Studio spaces finished and reviewed (fresh reviewer: 0 critical, 4 important fixed in d92e7526, plus M-1). Latest preview: https://blade-bound-website-j3drxch3p-ricekombo-uis-projects.vercel.app/studio. Rulings made during the build:
+  - Task 2: Ruling: no unit harness in repo; catalog.ts/device.ts verified by tsc+eslint now and exercised end-to-end by tests/spaces.mjs and tests/studio.mjs in Tasks 4-5 — cost if wrong: a data-layer bug surfaces in Task 4/5 instead of here.
+  - Task 3: Ruling: signed-out /studio screen keeps a 'Recordings on this computer' button (local IndexedDB only, no catalogue) — guests have no account and must still reach their own files after a session; spec's 'requires sign-in' is about recording and studios — cost if wrong: one extra button on the sign-in screen.
+  - Task 4: Ruling: Record button and Router recording state deferred to Task 5 — Studio props belong to Task 5; keeps Task 4 compiling — cost if wrong: none, Task 5 adds it.
+  - Task 4: Ruling: tests/spaces.mjs status wait raised to 1.3 s — autosave debounce is 800 ms by design — cost if wrong: none.
+  - Task 4: Ruling: tests/studio.mjs (anonymous solo) now fails by design until Task 5 rewrites it.
+  - Task 5: Ruling: Studio takes `project` and `space` but no `onExit` — Leave room already reloads the page, which lands on the same ?project= URL — cost if wrong: none.
+  - Task 5: Ruling: catalogue `person` strips the take code from LocalTake.name ("Taylor-mxv…" → "Taylor") via personOf() — names carry a per-take code for grouping — cost if wrong: a person whose real name ends in "-<4-12 lowercase/digits>" loses that suffix in labels.
+  - Task 5: Ruling: tests/studio.mjs offline/move counts are 3 files per take (no screen share in that helper), not 4 as the plan's example implied — test bug, not code.
+  - Task 5: Ruling: Review Focus #4 (edit then tab closes) — save on pagehide/visibilitychange plus keepalive for bodies < 60 KB (browser cap 64 KB); test fires pagehide and asserts keepalive, because Playwright can't route requests from an unloading page — cost if wrong: a > 60 KB script edited in the final second before closing could be lost.
+  - Task 5: Ruling: catalogue uses its own non-singleton browser client (isSingleton:false) with a keepalive fetch, separate from the shared AMC client — cost if wrong: two auth listeners in one tab (both read the same cookie).
+  Deferred minor findings (not fixed):
+  - M-2 non-network 4xx errors queued forever and retried every load
+  - M-3 flushPending can overwrite items queued during a flush (take falls back to Unfiled)
+  - M-4 duplicate (device,take) rows invisible under RLS make Move silently no-op
+  - M-5 studio_project_space() callable by any authenticated user, reveals a project's studio id
+  - M-6 a member could pre-insert another member's device/take id to block its filing
+  - M-7 teleprompter save state ("Not saved") not shown in the room
+  - M-8 signing in from a shared ?project= link lands on home, not the link
+  - M-9 styled copies and crash-recovered takes aren't filed to their project
+  - M-10 keepalive 64 KB budget is per page, checked per request
+  - M-11 Unfiled rows share one studio/project selection
+  - M-12 studio_touch() lacks set search_path (linter notice)
+  NEXT STEP: Daniel runs supabase/migration_studio_spaces.sql (STUDIO-SETUP.md "Turn on studios"), then try the preview home screen; then the real guest test.
