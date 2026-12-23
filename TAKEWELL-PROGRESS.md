@@ -67,3 +67,4 @@ Update this file at every milestone and whenever plan usage nears its limit. It 
   - M-11 Unfiled rows share one studio/project selection
   - M-12 studio_touch() lacks set search_path (linter notice)
   NEXT STEP: Daniel runs supabase/migration_studio_spaces.sql (STUDIO-SETUP.md "Turn on studios"), then try the preview home screen; then the real guest test.
+- 2026-12-22: With Daniel's OK, ran supabase/migration_studio_spaces.sql on the live BladeBound-AMC project (editor text SHA-256 matched the tested file; "Success. No rows returned"). Verified from outside: all three studio tables exist and signed-out access is refused (42501); signed-in use not yet tried. NEXT STEP: Daniel opens the preview /studio, signs in to AMC, creates the Sage Touched studio and a project; then the real guest test. Merge to main only with his OK.
